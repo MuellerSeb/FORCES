@@ -1,0 +1,142 @@
+program unittest_cases
+  use, intrinsic :: iso_fortran_env, only: output_unit
+  use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
+  use mo_kind, only: i1, i2, i4, i8, sp, dp
+  use mo_logging, only: log_level, log_unit, log_unit_error
+  use mo_unittest, only: test_case, test_suite
+  implicit none
+
+  type(test_suite) :: suite
+  character(len=16) :: mode
+  integer(i8), parameter :: large_integer = 9007199254740992_i8
+
+  call get_command_argument(1, mode)
+  select case (mode)
+  case ('pass')
+    call suite%run('passing checks', passing_checks)
+  case ('fail')
+    ! Assertion diagnostics must reach stderr regardless of the application logger.
+    log_level = 0
+    log_unit = output_unit
+    log_unit_error = output_unit
+    call suite%run('shape mismatches', shape_mismatches)
+    call suite%run('value mismatches', value_mismatches)
+    call suite%run('logical assertions', logical_failures)
+    call suite%run('invalid comparisons', invalid_comparisons)
+    call suite%run('precondition', precondition)
+    call suite%run('passing checks', passing_checks)
+  case default
+    error stop 'unittest_cases expects pass or fail'
+  end select
+  call suite%finish()
+
+contains
+
+  !> \brief Exercise scalar, array, and mixed-rank comparisons that should pass.
+  subroutine passing_checks(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4), parameter :: integers(4) = [1_i4, -1_i4, 3_i4, -1_i4]
+    real(dp), parameter :: reals(4) = [1.125_dp, 0.0_dp, -3.125_dp, 0.0_dp]
+    integer(i4) :: empty_integers(0)
+    real(dp) :: empty_reals(0)
+    real(sp) :: infinity
+    logical :: mask(4), empty_mask(0, 2)
+
+    mask = [.false., .true., .false., .true.]
+    call test%assert_true(.true.)
+    call test%assert_false(.false.)
+    call test%assert_all(mask(2::2))
+    call test%assert_all(empty_mask)
+    call test%assert_none(mask(::2))
+    call test%assert_none(empty_mask)
+    call test%assert_any(mask)
+    call test%assert_any(.true.)
+    call test%assert_equal('field ', 'field')
+    call test%assert_equal('', '')
+    call test%assert_equal([-7_i1, -7_i1], -7_i1)
+    call test%assert_equal(reshape([1_i2, 2_i2], [1, 2]), reshape([1_i2, 2_i2], [1, 2]))
+    call test%assert_equal(42_i4, 42_i4)
+    call test%assert_equal(integers(::2), [1_i4, 3_i4])
+    call test%assert_equal(empty_integers, empty_integers)
+    call test%assert_equal(reshape([1_i4, 1_i4], [1, 1, 2]), 1_i4)
+    call test%assert_equal(empty_integers, 0_i4)
+    call test%assert_equal(large_integer, large_integer)
+    call test%assert_equal([.true., .false.], [.true., .false.])
+    infinity = ieee_value(0.0_sp, ieee_positive_inf)
+    call test%assert_equal(infinity, infinity)
+    call test%assert_equal([-0.0_dp, 0.0_dp], 0.0_dp)
+    call test%assert_close([0.875_sp, 1.125_sp], 1.0_sp, 0.125_sp)
+    call test%assert_close(1.125_dp, 1.0_dp, 0.125_dp)
+    call test%assert_close(reals(::2), [1.0_dp, -3.0_dp], 0.125_dp, 'Inclusive elementwise tolerance')
+    call test%assert_close(reshape(reals, [2, 2]), reshape(reals, [2, 2]), 0.0_dp)
+    call test%assert_close(reshape([1.125_dp, 0.875_dp], [2, 1]), 1.0_dp, 0.125_dp)
+    call test%assert_close(empty_reals, empty_reals, 0.0_dp)
+    call test%assert_close(empty_reals, 0.0_dp, 0.0_dp)
+  end subroutine passing_checks
+
+  !> \brief Reject unequal shapes even when both arrays have the same size.
+  subroutine shape_mismatches(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp) :: empty_reals(0)
+
+    call test%assert_equal([9_i4, 2_i4], [1_i4], 'Integer shape mismatch')
+    call test%assert_close([1.0_dp], [1.0_dp, 2.0_dp], 0.0_dp, 'Real shape mismatch')
+    call test%assert_equal([1_i4, 2_i4], reshape([1_i4, 2_i4], [1, 2]), 'Integer rank mismatch')
+    call test%assert_close(reshape([1.0_dp, 2.0_dp], [2, 1]), reshape([1.0_dp, 2.0_dp], [1, 2]), &
+      0.0_dp, 'Real extent mismatch')
+    call test%assert_equal(1_i4, [1_i4], 'Integer scalar actual')
+    call test%assert_close(0.0_dp, empty_reals, 0.0_dp, 'Real scalar actual')
+  end subroutine shape_mismatches
+
+  !> \brief Report the first mismatch using the actual value's subscripts.
+  subroutine value_mismatches(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    call test%assert_equal(-8_i1, -7_i1, 'I1 scalar mismatch')
+    call test%assert_equal([256_i2, 257_i2], 256_i2, 'I2 vector mismatch')
+    call test%assert_equal([1_i4, 9_i4, 8_i4], [1_i4, 2_i4, 3_i4], 'Integer vector mismatch')
+    call test%assert_equal([large_integer, large_integer + 1_i8], large_integer, 'I8 vector mismatch')
+    call test%assert_equal([.false., .true.], .false., 'Logical vector mismatch')
+    call test%assert_equal([1.0_sp, 2.0_sp], 1.0_sp, 'SP exact mismatch')
+    call test%assert_equal(1.0_dp + epsilon(1.0_dp), 1.0_dp, 'DP exact mismatch')
+    call test%assert_close([1.125_sp, 2.25_sp], [1.0_sp, 2.0_sp], 0.125_sp, 'SP vector mismatch')
+    call test%assert_close([1.125_dp, 2.25_dp, 5.0_dp], [1.0_dp, 2.0_dp, 3.0_dp], 0.125_dp, 'Real vector mismatch')
+    call test%assert_equal(reshape([0_i4, 9_i4, 8_i4, 0_i4], [2, 2]), 0_i4, 'Integer matrix mismatch')
+    call test%assert_close(reshape([0.0_dp, 0.0_dp, 2.0_dp, 3.0_dp], [2, 2]), 0.0_dp, 0.0_dp, 'Real matrix mismatch')
+    call test%assert_equal('river ', 'reach', 'Character mismatch')
+  end subroutine value_mismatches
+
+  !> \brief Exercise the diagnostics for scalar conditions and logical masks.
+  subroutine logical_failures(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    logical :: empty_mask(0, 2)
+
+    call test%assert_false(.true., 'False condition')
+    call test%assert_all(reshape([.true., .true., .false., .false.], [2, 2]), 'All mask')
+    call test%assert_none([.true., .true.], 'None mask')
+    call test%assert_any([.false., .false.], 'Any mask')
+    call test%assert_any(empty_mask, 'Any empty mask')
+  end subroutine logical_failures
+
+  subroutine invalid_comparisons(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp) :: nan
+
+    nan = ieee_value(0.0_dp, ieee_quiet_nan)
+    call test%assert_equal(nan, nan, 'NaN exact mismatch')
+    call test%assert_close(1.0_dp, nan, 0.0_dp, 'NaN reference')
+    call test%assert_close(1.0_dp, 1.0_dp, -1.0_dp, 'Negative tolerance')
+    call test%assert_close(1.0_dp, 1.0_dp, nan, 'NaN tolerance')
+    call test%assert_close(huge(0.0_sp), -huge(0.0_sp), 0.0_sp, 'SP unrepresentable difference')
+    call test%assert_close(huge(0.0_dp), -huge(0.0_dp), 0.0_dp, 'Unrepresentable difference')
+  end subroutine invalid_comparisons
+
+  subroutine precondition(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    call test%assert_true(.false., 'Unmet precondition')
+    if (test%failed()) return
+    call test%assert_true(.false., 'Unexpected dependent check')
+  end subroutine precondition
+
+end program unittest_cases

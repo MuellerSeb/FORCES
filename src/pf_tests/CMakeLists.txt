@@ -12,6 +12,13 @@ endif()
 # copy files
 file ( COPY ./files DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
 
+add_executable(unittest_cases unittest_cases.f90)
+target_link_libraries(unittest_cases PRIVATE ${LIB_NAME})
+add_test(NAME test_mo_unittest
+  COMMAND ${CMAKE_COMMAND}
+    "-DPROGRAM=$<TARGET_FILE:unittest_cases>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_unittest_cases.cmake")
+
 if(PFUNIT_FOUND)
   set(pfunit_suffix ".pf")
   file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
@@ -290,5 +297,5 @@ if(PFUNIT_FOUND)
     endforeach()
   endif()
 else()
-  message(STATUS "FORCES: No test program found, install pFUnit")
+  message(STATUS "FORCES: pFUnit unavailable, skipping pFUnit suites")
 endif()

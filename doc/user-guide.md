@@ -46,7 +46,7 @@ The integration examples below show how to link your own application.
 
 FORCES uses standard CMake inputs such as `CMAKE_BUILD_TYPE` and a small set of project-specific cache options:
 
-* `FORCES_BUILD_TESTING`: build the FORCES pfUnit tests. Defaults to `OFF`.
+* `FORCES_BUILD_TESTING`: build the `mo_unittest` self-test and any available pFUnit suites. Defaults to `OFF`.
 * `FORCES_WITH_COVERAGE`: enable GNU coverage instrumentation for FORCES test builds.
 * `FORCES_WITH_OpenMP`: enable OpenMP support.
 * `FORCES_OpenMP_LINK_PUBLIC`: propagate OpenMP usage requirements to targets linking against FORCES. Requires `FORCES_WITH_OpenMP=ON` and defaults to `OFF`.

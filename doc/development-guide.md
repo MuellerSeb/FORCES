@@ -268,7 +268,9 @@ every local change.
 
 ## Testing with pFUnit
 
-FORCES uses [pFUnit](https://github.com/Goddard-Fortran-Ecosystem/pFUnit) for its unit tests. When `FORCES_BUILD_TESTING=ON`, CMake will look for `PFUNIT`. If pFUnit is not available, ordinary test configuration still succeeds, but no FORCES tests are added. Coverage builds require pFUnit and fail configuration if it is missing.
+With `FORCES_BUILD_TESTING=ON`, CMake registers the standalone `mo_unittest` self-test and looks for
+[pFUnit](https://github.com/Goddard-Fortran-Ecosystem/pFUnit) to build the pFUnit suites.
+Coverage builds require pFUnit and fail configuration if it is missing.
 
 Install pFUnit with compilers matching the FORCES build. For a source
 installation in the chosen Conda environment:

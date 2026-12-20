@@ -1,0 +1,81 @@
+execute_process(COMMAND "${PROGRAM}" pass
+  RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(NOT result STREQUAL "0" OR NOT output STREQUAL "" OR NOT error STREQUAL "")
+  message(FATAL_ERROR "Passing suite should exit zero with no output. Got ${result}\n${output}${error}")
+endif()
+
+execute_process(COMMAND "${PROGRAM}" fail
+  RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(NOT result STREQUAL "1" OR NOT output STREQUAL "")
+  message(FATAL_ERROR "Failing suite should exit 1 and report on stderr. Got ${result}\n${output}${error}")
+endif()
+
+foreach(expected IN ITEMS
+    "FAIL shape mismatches / Integer shape mismatch"
+    "expected shape [1], actual shape [2]"
+    "FAIL shape mismatches / Real shape mismatch"
+    "expected shape [2], actual shape [1]"
+    "FAIL shape mismatches / Integer rank mismatch"
+    "expected shape [1, 2], actual shape [2]"
+    "FAIL shape mismatches / Real extent mismatch"
+    "expected shape [1, 2], actual shape [2, 1]"
+    "FAIL shape mismatches / Integer scalar actual"
+    "expected shape [1], actual shape []"
+    "FAIL shape mismatches / Real scalar actual"
+    "expected shape [0], actual shape []"
+    "FAIL value mismatches / I1 scalar mismatch"
+    "expected -7, actual -8"
+    "FAIL value mismatches / I2 vector mismatch"
+    "index 2, expected 256, actual 257"
+    "FAIL value mismatches / Integer vector mismatch"
+    "index 2, expected 2, actual 9"
+    "FAIL value mismatches / I8 vector mismatch"
+    "index 2, expected 9007199254740992, actual 9007199254740993"
+    "FAIL value mismatches / Logical vector mismatch"
+    "index 2, expected false, actual true"
+    "FAIL value mismatches / SP exact mismatch"
+    "index 2, expected 1.00000000E+00, actual 2.00000000E+00"
+    "FAIL value mismatches / DP exact mismatch"
+    "expected 1.0000000000000000E+000, actual 1.0000000000000002E+000"
+    "FAIL value mismatches / SP vector mismatch"
+    "index 2, expected 2.00000000E+00, actual 2.25000000E+00"
+    "FAIL value mismatches / Real vector mismatch"
+    "index 2, expected 2.0000000000000000E+000, actual 2.2500000000000000E+000"
+    "difference 2.5000000000000000E-001, absolute tolerance 1.2500000000000000E-001"
+    "FAIL value mismatches / Integer matrix mismatch"
+    "index (2, 1), expected 0, actual 9"
+    "FAIL value mismatches / Real matrix mismatch"
+    "index (1, 2), expected 0.0000000000000000E+000, actual 2.0000000000000000E+000"
+    "FAIL value mismatches / Character mismatch"
+    "expected \"reach\", actual \"river \""
+    "FAIL logical assertions / False condition"
+    "expected false, actual true"
+    "FAIL logical assertions / All mask"
+    "index (1, 2), expected true, actual false"
+    "FAIL logical assertions / None mask"
+    "index 1, expected false, actual true"
+    "FAIL logical assertions / Any mask"
+    "expected at least one true element, 0 of 2 elements are true"
+    "FAIL logical assertions / Any empty mask"
+    "expected at least one true element, 0 of 0 elements are true"
+    "FAIL invalid comparisons / NaN exact mismatch"
+    "FAIL invalid comparisons / NaN reference"
+    "difference unavailable for nonfinite operands"
+    "FAIL invalid comparisons / Negative tolerance"
+    "FAIL invalid comparisons / NaN tolerance"
+    "invalid absolute tolerance"
+    "FAIL invalid comparisons / SP unrepresentable difference"
+    "FAIL invalid comparisons / Unrepresentable difference"
+    "difference exceeds representable range"
+    "FAIL precondition / Unmet precondition"
+    "expected true, actual false"
+    "5 of 6 cases failed (30 failed assertions)")
+  string(FIND "${error}" "${expected}" position)
+  if(position EQUAL -1)
+    message(FATAL_ERROR "Missing '${expected}' on stderr\n${error}")
+  endif()
+endforeach()
+
+if(error MATCHES "Unexpected dependent check|index 3|FAIL passing checks")
+  message(FATAL_ERROR "Unexpected assertion failure\n${error}")
+endif()

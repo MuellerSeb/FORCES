@@ -1,0 +1,395 @@
+#:include "common.fypp"
+#:set EXACT_KINDS_TYPES = INT_KINDS_TYPES + [('logical', 'logical')] + REAL_KINDS_TYPES
+!> \file mo_unittest.f90
+!> \copybrief mo_unittest
+
+!> \brief Assertions and suite execution for standalone Fortran unit tests.
+!! A suite runs named routines in order and reports failures to the standard error unit.
+!! Assertions record failures and return to the routine. Call \ref test_suite::finish
+!! once after running all cases to report the result to the test process.
+!> \copyright Copyright 2026, the CHS Developers.
+!! FORCES is released under the LGPLv3+ license \license_note
+!> \ingroup f_core
+module mo_unittest
+  use, intrinsic :: iso_c_binding, only: c_loc, c_f_pointer
+  use, intrinsic :: iso_fortran_env, only: error_unit
+  use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+  use mo_kind, only: i1, i2, i4, i8, sp, dp
+
+  implicit none
+  private
+  public :: test_case, test_suite
+
+  !> \brief Name and assertion result owned by one test case.
+  type :: test_case
+    private
+    character(:), allocatable :: name
+    integer(i4) :: failures = 0_i4
+  contains
+    procedure :: assert_true => test_case_assert_true
+    procedure :: assert_false => test_case_assert_false
+    procedure :: assert_all => test_case_assert_all
+    procedure :: assert_any => test_case_assert_any
+    procedure :: assert_none => test_case_assert_none
+    procedure :: failed => test_case_failed
+    #:for kind, dtype in EXACT_KINDS_TYPES
+    procedure, private :: assert_equal_${kind}$ => test_case_assert_equal_${kind}$
+    #:endfor
+    procedure, private :: assert_equal_character => test_case_assert_equal_character
+    !> \brief Check exact numeric or logical equality for matching shapes or a scalar reference, or compare scalar text.
+    !! Real comparisons use intrinsic equality with no tolerance.
+    generic :: assert_equal => ${', '.join('assert_equal_' + kind for kind in INT_KINDS)}$, &
+      assert_equal_logical, ${', '.join('assert_equal_' + kind for kind in REAL_KINDS)}$, assert_equal_character
+    #:for kind in REAL_KINDS
+    procedure, private :: assert_close_${kind}$ => test_case_assert_close_${kind}$
+    procedure, private :: check_tolerance_${kind}$ => test_case_check_tolerance_${kind}$
+    #:endfor
+    !> \brief Compare finite reals against a matching shape or a scalar reference with an inclusive absolute tolerance.
+    generic :: assert_close => ${', '.join('assert_close_' + kind for kind in REAL_KINDS)}$
+    procedure, private :: fail => test_case_fail
+    procedure, private :: fail_mismatch => test_case_fail_mismatch
+    procedure, private :: check_shape => test_case_check_shape
+  end type test_case
+
+  abstract interface
+    !> \brief Run a case and record its assertions in the supplied result.
+    subroutine test_routine(test)
+      import :: test_case
+      type(test_case), intent(inout) :: test !< Result owned by the suite for this invocation.
+    end subroutine test_routine
+  end interface
+
+  !> \brief Own the counts of cases run, cases failed, and assertions failed in a suite.
+  type :: test_suite
+    private
+    integer(i4) :: cases_run = 0_i4
+    integer(i4) :: cases_failed = 0_i4
+    integer(i4) :: assertions_failed = 0_i4
+  contains
+    procedure :: run => test_suite_run
+    procedure :: finish => test_suite_finish
+  end type test_suite
+
+contains
+
+  !> \brief Run a named routine with a fresh case result and count its failures.
+  subroutine test_suite_run(self, name, routine)
+    class(test_suite), intent(inout) :: self
+    character(len=*), intent(in) :: name !< Label printed with failed assertions.
+    procedure(test_routine) :: routine !< Test routine to run once.
+    type(test_case) :: test
+
+    test%name = name
+    call routine(test)
+    self%cases_run = self%cases_run + 1_i4
+    if (test%failed()) self%cases_failed = self%cases_failed + 1_i4
+    self%assertions_failed = self%assertions_failed + test%failures
+  end subroutine test_suite_run
+
+  !> \brief Return silently on success, or print a summary and terminate with status 1.
+  subroutine test_suite_finish(self)
+    class(test_suite), intent(in) :: self
+
+    if (self%cases_failed == 0_i4) return
+    write(error_unit, '(i0,a,i0,a,i0,a)') self%cases_failed, ' of ', self%cases_run, &
+      ' cases failed (', self%assertions_failed, ' failed assertions)'
+    flush(error_unit)
+    error stop 1
+  end subroutine test_suite_finish
+
+  !> \brief Return whether any assertion has failed in this case.
+  logical function test_case_failed(self)
+    class(test_case), intent(in) :: self
+
+    test_case_failed = self%failures > 0_i4
+  end function test_case_failed
+
+  !> \brief Record a failure if the condition is false.
+  subroutine test_case_assert_true(self, condition, message)
+    class(test_case), intent(inout) :: self
+    logical, intent(in) :: condition !< Condition that must be true.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+
+    if (.not. condition) call self%fail('expected true, actual false', message)
+  end subroutine test_case_assert_true
+
+  !> \brief Record a failure if the condition is true.
+  subroutine test_case_assert_false(self, condition, message)
+    class(test_case), intent(inout) :: self
+    logical, intent(in) :: condition !< Condition that must be false.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+
+    if (condition) call self%fail('expected false, actual true', message)
+  end subroutine test_case_assert_false
+
+  !> \brief Require every element to be true. An empty mask passes.
+  subroutine test_case_assert_all(self, mask, message)
+    class(test_case), intent(inout) :: self
+    logical, intent(in), contiguous, target :: mask(..) !< Logical values to check.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+
+    call self%assert_equal_logical(mask, .true., message)
+  end subroutine test_case_assert_all
+
+  !> \brief Require at least one true element. An empty mask fails.
+  subroutine test_case_assert_any(self, mask, message)
+    class(test_case), intent(inout) :: self
+    logical, intent(in), contiguous, target :: mask(..) !< Logical values to check.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8) :: extents(rank(mask)), n
+    logical, pointer :: view(:) ! Local read-only view.
+
+    extents = shape(mask, kind=i8)
+    if (any(extents < 0_i8)) then
+      call self%fail('cannot check an assumed-size mask with unknown extent', message)
+      return
+    end if
+    n = 0_i8
+    if (all(extents /= 0_i8)) then
+      n = product(extents)
+      call c_f_pointer(c_loc(mask), view, [n])
+      if (any(view)) return
+    end if
+    call self%fail('expected at least one true element, 0 of ' // integer_text(n) // ' elements are true', message)
+  end subroutine test_case_assert_any
+
+  !> \brief Require every element to be false. An empty mask passes.
+  subroutine test_case_assert_none(self, mask, message)
+    class(test_case), intent(inout) :: self
+    logical, intent(in), contiguous, target :: mask(..) !< Logical values to check.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+
+    call self%assert_equal_logical(mask, .false., message)
+  end subroutine test_case_assert_none
+
+  !> \brief Compare scalar character values using Fortran's blank-padding rules.
+  subroutine test_case_assert_equal_character(self, actual, expected, message)
+    class(test_case), intent(inout) :: self
+    character(len=*), intent(in) :: actual !< Text under test.
+    character(len=*), intent(in) :: expected !< Reference text.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+
+    if (actual /= expected) call self%fail_mismatch(1_i8, shape(actual, kind=i8), &
+      '"' // actual // '"', '"' // expected // '"', message)
+  end subroutine test_case_assert_equal_character
+
+  #:for comparison, kinds_types in [('equal', EXACT_KINDS_TYPES), ('close', REAL_KINDS_TYPES)]
+  #:set has_tolerance = comparison == 'close'
+  #:for kind, dtype in kinds_types
+  #:set name = 'test_case_assert_' + comparison + '_' + kind
+  #:if has_tolerance
+    #:set matches = 'reals_match_' + kind + '(actual_view, {}, tolerance)'
+  !> \brief Compare ${kind}$ reals using an inclusive absolute tolerance.
+  #:else
+    #:set matches = 'actual_view .eqv. {}' if kind == 'logical' else 'actual_view == {}'
+  !> \brief Check exact equality of ${dtype}$ values.
+  #:endif
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  #:if has_tolerance
+  subroutine ${name}$(self, actual, expected, tolerance, message)
+  #:else
+  subroutine ${name}$(self, actual, expected, message)
+  #:endif
+    class(test_case), intent(inout) :: self
+    ${dtype}$, intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    ${dtype}$, intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    #:if has_tolerance
+    ${dtype}$, intent(in) :: tolerance !< Finite, nonnegative absolute tolerance per element.
+    #:endif
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8) :: i, actual_size, expected_size
+    ${dtype}$, pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    ${dtype}$ :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(expected, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    #:if has_tolerance
+    if (.not. self%check_tolerance_${kind}$(tolerance, message)) return
+    #:endif
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(expected), expected_view, [expected_size])
+    if (rank(expected) == 0) then
+      i = findloc(${matches.format('expected_view(1)')}$, .false., dim=1, kind=i8)
+    else
+      i = findloc(${matches.format('expected_view')}$, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    #:if kind in REAL_KINDS
+    call self%fail_mismatch(i, actual_shape, real_text_${kind}$(actual_value), real_text_${kind}$(expected_value), &
+      #:if has_tolerance
+      message, real_mismatch_detail_${kind}$(actual_value, expected_value, tolerance))
+      #:else
+      message)
+      #:endif
+    #:elif kind == 'logical'
+    call self%fail_mismatch(i, actual_shape, merge('true ', 'false', actual_value), &
+      merge('true ', 'false', expected_value), message)
+    #:else
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      integer_text(int(expected_value, i8)), message)
+    #:endif
+  end subroutine ${name}$
+
+  #:endfor
+  #:endfor
+
+  !> \brief Check that both shapes are known and match unless the reference is scalar.
+  logical function test_case_check_shape(self, actual, expected, message) result(valid)
+    class(test_case), intent(inout) :: self
+    integer(i8), intent(in) :: actual(:) !< Extents under test, empty for a scalar.
+    integer(i8), intent(in) :: expected(:) !< Reference extents, empty for a scalar.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+
+    valid = .false.
+    if (any(actual < 0_i8) .or. any(expected < 0_i8)) then
+      call self%fail('cannot compare an assumed-size array with unknown extent', message)
+      return
+    end if
+    valid = size(expected) == 0
+    if (size(actual) == size(expected)) valid = all(actual == expected)
+    if (.not. valid) call self%fail('expected shape [' // extent_list(expected) // &
+      '], actual shape [' // extent_list(actual) // ']', message)
+  end function test_case_check_shape
+
+  #:for kind, dtype in REAL_KINDS_TYPES
+  #:set real_format = {'sp': '(es16.8e2)', 'dp': '(es25.16e3)'}[kind]
+  !> \brief Validate a tolerance and record a diagnostic if it is invalid.
+  logical function test_case_check_tolerance_${kind}$(self, tolerance, message) result(valid)
+    class(test_case), intent(inout) :: self
+    ${dtype}$, intent(in) :: tolerance !< Absolute tolerance to validate.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+
+    valid = ieee_is_finite(tolerance)
+    if (valid) valid = tolerance >= 0.0_${kind}$
+    if (.not. valid) call self%fail('invalid absolute tolerance ' // real_text_${kind}$(tolerance), message)
+  end function test_case_check_tolerance_${kind}$
+
+  !> \brief Check whether two finite values are within the absolute tolerance.
+  pure elemental logical function reals_match_${kind}$(actual, expected, tolerance) result(matches)
+    ${dtype}$, intent(in) :: actual !< Value under test.
+    ${dtype}$, intent(in) :: expected !< Reference value.
+    ${dtype}$, intent(in) :: tolerance !< Validated absolute tolerance.
+
+    matches = .false.
+    if (.not. ieee_is_finite(actual) .or. .not. ieee_is_finite(expected)) return
+    if (difference_overflows_${kind}$(actual, expected)) return
+    matches = abs(actual - expected) <= tolerance
+  end function reals_match_${kind}$
+
+  !> \brief Check whether subtracting two finite values could overflow.
+  pure logical function difference_overflows_${kind}$(actual, expected) result(overflows)
+    ${dtype}$, intent(in) :: actual !< Finite value under test.
+    ${dtype}$, intent(in) :: expected !< Finite reference value.
+    ${dtype}$ :: larger, smaller
+
+    overflows = .false.
+    if ((actual < 0.0_${kind}$) .eqv. (expected < 0.0_${kind}$)) return
+    larger = max(abs(actual), abs(expected))
+    smaller = min(abs(actual), abs(expected))
+    overflows = smaller > huge(actual) - larger
+  end function difference_overflows_${kind}$
+
+  !> \brief Format the difference and tolerance for a real mismatch.
+  function real_mismatch_detail_${kind}$(actual, expected, tolerance) result(detail)
+    ${dtype}$, intent(in) :: actual !< Value under test.
+    ${dtype}$, intent(in) :: expected !< Reference value.
+    ${dtype}$, intent(in) :: tolerance !< Validated absolute tolerance.
+    character(:), allocatable :: detail
+
+    if (.not. ieee_is_finite(actual) .or. .not. ieee_is_finite(expected)) then
+      detail = 'difference unavailable for nonfinite operands'
+    else if (difference_overflows_${kind}$(actual, expected)) then
+      detail = 'difference exceeds representable range'
+    else
+      detail = 'difference ' // real_text_${kind}$(abs(actual - expected))
+    end if
+    detail = detail // ', absolute tolerance ' // real_text_${kind}$(tolerance)
+  end function real_mismatch_detail_${kind}$
+
+  !> \brief Format a finite or nonfinite real value for a diagnostic.
+  pure function real_text_${kind}$(value) result(text)
+    ${dtype}$, intent(in) :: value !< Value to format.
+    character(:), allocatable :: text
+    character(len=32) :: buffer
+
+    write(buffer, '${real_format}$') value
+    text = trim(adjustl(buffer))
+  end function real_text_${kind}$
+
+  #:endfor
+  !> \brief Format an integer without padding.
+  pure function integer_text(value) result(text)
+    integer(i8), intent(in) :: value !< Value to format.
+    character(:), allocatable :: text
+    character(len=20) :: buffer
+
+    write(buffer, '(i0)') value
+    text = trim(buffer)
+  end function integer_text
+
+  !> \brief Report a comparison mismatch using the actual value's one-based subscripts.
+  subroutine test_case_fail_mismatch(self, index, extents, actual, expected, message, extra)
+    class(test_case), intent(inout) :: self
+    integer(i8), intent(in) :: index !< Position in the flattened comparison.
+    integer(i8), intent(in) :: extents(:) !< Extents of the actual value, empty for a scalar.
+    character(len=*), intent(in) :: actual !< Formatted value under test.
+    character(len=*), intent(in) :: expected !< Formatted reference value.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    character(len=*), optional, intent(in) :: extra !< Additional comparison detail.
+    integer(i8) :: subscripts(size(extents)), offset
+    integer :: dim
+    character(:), allocatable :: detail
+
+    detail = 'expected ' // trim(expected) // ', actual ' // trim(actual)
+    if (present(extra)) detail = detail // ', ' // extra
+    select case (size(extents))
+    case (1)
+      detail = 'index ' // integer_text(index) // ', ' // detail
+    case (2:)
+      offset = index - 1_i8
+      do dim = 1, size(extents)
+        subscripts(dim) = mod(offset, extents(dim)) + 1_i8
+        offset = offset / extents(dim)
+      end do
+      detail = 'index (' // extent_list(subscripts) // '), ' // detail
+    end select
+    call self%fail(detail, message)
+  end subroutine test_case_fail_mismatch
+
+  !> \brief Format a list of extents or subscripts.
+  function extent_list(values) result(text)
+    integer(i8), intent(in) :: values(:) !< Values to list in order.
+    character(:), allocatable :: text
+    integer :: dim
+
+    text = ''
+    do dim = 1, size(values)
+      if (dim > 1) text = text // ', '
+      text = text // integer_text(values(dim))
+    end do
+  end function extent_list
+
+  !> \brief Count a failed assertion and print the details to standard error.
+  subroutine test_case_fail(self, detail, message)
+    class(test_case), intent(inout) :: self
+    character(len=*), intent(in) :: detail !< Assertion diagnostic.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    character(:), allocatable :: heading
+
+    self%failures = self%failures + 1_i4
+    heading = 'FAIL'
+    if (allocated(self%name)) heading = heading // ' ' // self%name
+    if (present(message)) heading = heading // ' / ' // message
+    write(error_unit, '(a,/,2x,a)') heading, detail
+    flush(error_unit)
+  end subroutine test_case_fail
+
+end module mo_unittest
