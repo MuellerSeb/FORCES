@@ -96,7 +96,8 @@ contains
     write(error_unit, '(i0,a,i0,a,i0,a)') self%cases_failed, ' of ', self%cases_run, &
       ' cases failed (', self%assertions_failed, ' failed assertions)'
     flush(error_unit)
-    error stop 1
+    ! The suite already printed its failures. Use normal termination with a nonzero status.
+    stop 1
   end subroutine test_suite_finish
 
   !> \brief Return whether any assertion has failed in this case.
@@ -138,7 +139,8 @@ contains
     class(test_case), intent(inout) :: self
     logical, intent(in), contiguous, target :: mask(..) !< Logical values to check.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: extents(rank(mask)), n
+    integer(i8), allocatable :: extents(:)
+    integer(i8) :: n
     logical, pointer :: view(:) ! Local read-only view.
 
     extents = shape(mask, kind=i8)
@@ -182,7 +184,7 @@ contains
     integer(i1), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
     integer(i1), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     integer(i1), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     integer(i1) :: actual_value, expected_value
@@ -196,7 +198,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(actual_view == expected_view(1), .false., dim=1, kind=i8)
     else
       i = findloc(actual_view == expected_view, .false., dim=1, kind=i8)
@@ -215,7 +217,7 @@ contains
     integer(i2), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
     integer(i2), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     integer(i2), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     integer(i2) :: actual_value, expected_value
@@ -229,7 +231,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(actual_view == expected_view(1), .false., dim=1, kind=i8)
     else
       i = findloc(actual_view == expected_view, .false., dim=1, kind=i8)
@@ -248,7 +250,7 @@ contains
     integer(i4), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
     integer(i4), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     integer(i4), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     integer(i4) :: actual_value, expected_value
@@ -262,7 +264,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(actual_view == expected_view(1), .false., dim=1, kind=i8)
     else
       i = findloc(actual_view == expected_view, .false., dim=1, kind=i8)
@@ -281,7 +283,7 @@ contains
     integer(i8), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
     integer(i8), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     integer(i8), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     integer(i8) :: actual_value, expected_value
@@ -295,7 +297,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(actual_view == expected_view(1), .false., dim=1, kind=i8)
     else
       i = findloc(actual_view == expected_view, .false., dim=1, kind=i8)
@@ -314,7 +316,7 @@ contains
     logical, intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
     logical, intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     logical, pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     logical :: actual_value, expected_value
@@ -328,7 +330,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(actual_view .eqv. expected_view(1), .false., dim=1, kind=i8)
     else
       i = findloc(actual_view .eqv. expected_view, .false., dim=1, kind=i8)
@@ -347,7 +349,7 @@ contains
     real(sp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
     real(sp), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     real(sp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     real(sp) :: actual_value, expected_value
@@ -361,7 +363,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(actual_view == expected_view(1), .false., dim=1, kind=i8)
     else
       i = findloc(actual_view == expected_view, .false., dim=1, kind=i8)
@@ -380,7 +382,7 @@ contains
     real(dp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
     real(dp), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     real(dp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     real(dp) :: actual_value, expected_value
@@ -394,7 +396,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(actual_view == expected_view(1), .false., dim=1, kind=i8)
     else
       i = findloc(actual_view == expected_view, .false., dim=1, kind=i8)
@@ -414,7 +416,7 @@ contains
     real(sp), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     real(sp), intent(in) :: tolerance !< Finite, nonnegative absolute tolerance per element.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     real(sp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     real(sp) :: actual_value, expected_value
@@ -429,7 +431,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(reals_match_sp(actual_view, expected_view(1), tolerance), .false., dim=1, kind=i8)
     else
       i = findloc(reals_match_sp(actual_view, expected_view, tolerance), .false., dim=1, kind=i8)
@@ -449,7 +451,7 @@ contains
     real(dp), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
     real(dp), intent(in) :: tolerance !< Finite, nonnegative absolute tolerance per element.
     character(len=*), optional, intent(in) :: message !< Description of the check.
-    integer(i8) :: actual_shape(rank(actual)), expected_shape(rank(expected))
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
     real(dp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
     real(dp) :: actual_value, expected_value
@@ -464,7 +466,7 @@ contains
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
     call c_f_pointer(c_loc(expected), expected_view, [expected_size])
-    if (rank(expected) == 0) then
+    if (size(expected_shape) == 0) then
       i = findloc(reals_match_dp(actual_view, expected_view(1), tolerance), .false., dim=1, kind=i8)
     else
       i = findloc(reals_match_dp(actual_view, expected_view, tolerance), .false., dim=1, kind=i8)
