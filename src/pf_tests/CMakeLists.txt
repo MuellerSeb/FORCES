@@ -47,8 +47,19 @@ add_forces_unittest(test_mo_spatial_index.f90)
 add_forces_unittest(test_mo_spatialsimilarity.f90)
 add_forces_unittest(test_mo_standard_score.f90)
 add_forces_unittest(test_mo_string_utils.f90)
+add_forces_unittest(test_mo_tdigest.f90)
+add_forces_unittest(test_mo_tdigest_grid.f90)
 add_forces_unittest(test_mo_temporal_aggregation.f90)
+add_forces_unittest(test_mo_timer.f90)
 add_forces_unittest(test_mo_timeseries.f90)
+
+if(FORCES_WITH_NETCDF)
+  add_forces_unittest(test_mo_tdigest_restart.f90)
+endif()
+if(FORCES_WITH_OpenMP)
+  target_link_libraries(test_mo_tdigest PRIVATE project_openmp)
+  target_link_libraries(test_mo_tdigest_grid PRIVATE project_openmp)
+endif()
 
 if(FORCES_WITH_OPTIMIZATION)
   add_forces_unittest(test_mo_dds.f90)
@@ -136,26 +147,50 @@ foreach(logging_case IN LISTS logging_cases_to_check)
       -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
 endforeach()
 
+add_executable(tdigest_error tdigest_error.F90)
+target_link_libraries(tdigest_error PRIVATE ${LIB_NAME})
+add_dependencies(test_mo_tdigest tdigest_error)
+set(tdigest_error_cases
+  "self_merge|source and destination must differ"
+  "merge_overflow|total weight overflow"
+  "zero_weight|weight must be positive"
+  "nonfinite_weight|weight must be finite"
+  "weight_count|values and weights must have the same length"
+  "invalid_sample_weight|weight must be positive"
+  "query_unprepared|call prepare_queries before evaluating"
+  "batch_length|input and output lengths differ")
+if(FORCES_WITH_NETCDF)
+  target_compile_definitions(tdigest_error PRIVATE FORCES_WITH_NETCDF)
+  list(APPEND tdigest_error_cases
+    "centroid_weight|centroid weight must be positive"
+    "centroid_nan|centroid values and weights must be finite"
+    "inconsistent_weight|inconsistent total weight"
+    "endpoint_weights|combined endpoint weight exceeds total"
+    "centroid_offsets|offsets must start at zero and be monotone"
+    "legacy|unsupported backend or schema"
+    "orientation|restart grid orientation differs"
+    "mask|digest map mask differs from grid"
+    "mask_extra_id|digest map mask differs from grid"
+    "packed_order|invalid packed cell order"
+    "dimension_order|wrong restart dimension order"
+    "packed_offsets|invalid grid packed offsets"
+    "write_axes|restart grid coordinates differ")
+endif()
+foreach(error_case IN LISTS tdigest_error_cases)
+  string(REPLACE "|" ";" case_parts "${error_case}")
+  list(GET case_parts 0 case_name)
+  list(GET case_parts 1 expected)
+  add_test(NAME test_mo_tdigest_error_${case_name}
+    COMMAND ${CMAKE_COMMAND}
+      "-DPROGRAM=$<TARGET_FILE:tdigest_error>"
+      "-DCASE=${case_name}"
+      "-DEXPECTED=${expected}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_grid_offset_error.cmake")
+endforeach()
+
 if(PFUNIT_FOUND)
   set(pfunit_suffix ".pf")
   file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
-  # Keep the renamed suites in pFUnit until their Fortran conversion.
-  foreach(suite
-      test_mo_tdigest
-      test_mo_tdigest_restart
-      test_mo_timer)
-    configure_file("${suite}.f90" "${suite}.pf" COPYONLY)
-    foreach(pattern IN LISTS FORCES_TEST_GLOB)
-      if(IS_ABSOLUTE "${pattern}")
-        file(RELATIVE_PATH pattern "${CMAKE_CURRENT_SOURCE_DIR}" "${pattern}")
-      endif()
-      file(GLOB renamed_tests "${CMAKE_CURRENT_BINARY_DIR}/${pattern}")
-      if("${CMAKE_CURRENT_BINARY_DIR}/${suite}.pf" IN_LIST renamed_tests)
-        list(APPEND testsourcefiles "${CMAKE_CURRENT_BINARY_DIR}/${suite}.pf")
-        break()
-      endif()
-    endforeach()
-  endforeach()
   if (NOT FORCES_WITH_OPTIMIZATION)
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_anneal.pf$")
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_padds.pf$")
@@ -168,7 +203,6 @@ if(PFUNIT_FOUND)
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_netcdf_wrapper.pf$")
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_grid.pf$")
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_grid_io.pf$")
-    list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_tdigest_restart.pf$")
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_points.pf$")
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_mcmc_netcdf.pf$")
   else()
@@ -225,49 +259,6 @@ if(PFUNIT_FOUND)
         "-DEXPECTED="
         "-DFORBIDDEN=[forces]"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
-  endif()
-
-  if(TARGET test_mo_tdigest)
-    add_executable(tdigest_error tdigest_error.F90)
-    target_link_libraries(tdigest_error PRIVATE ${LIB_NAME})
-    add_dependencies(test_mo_tdigest tdigest_error)
-    set(tdigest_error_cases
-      "self_merge|source and destination must differ"
-      "merge_overflow|total weight overflow"
-      "zero_weight|weight must be positive"
-      "nonfinite_weight|weight must be finite"
-      "weight_count|values and weights must have the same length"
-      "invalid_sample_weight|weight must be positive"
-      "query_unprepared|call prepare_queries before evaluating"
-      "batch_length|input and output lengths differ")
-    if(FORCES_WITH_NETCDF)
-      target_compile_definitions(tdigest_error PRIVATE FORCES_WITH_NETCDF)
-      list(APPEND tdigest_error_cases
-        "centroid_weight|centroid weight must be positive"
-        "centroid_nan|centroid values and weights must be finite"
-        "inconsistent_weight|inconsistent total weight"
-        "endpoint_weights|combined endpoint weight exceeds total"
-        "centroid_offsets|offsets must start at zero and be monotone"
-        "legacy|unsupported backend or schema"
-        "orientation|restart grid orientation differs"
-        "mask|digest map mask differs from grid"
-        "mask_extra_id|digest map mask differs from grid"
-        "packed_order|invalid packed cell order"
-        "dimension_order|wrong restart dimension order"
-        "packed_offsets|invalid grid packed offsets"
-        "write_axes|restart grid coordinates differ")
-    endif()
-    foreach(error_case IN LISTS tdigest_error_cases)
-      string(REPLACE "|" ";" case_parts "${error_case}")
-      list(GET case_parts 0 case_name)
-      list(GET case_parts 1 expected)
-      add_test(NAME test_mo_tdigest_error_${case_name}
-        COMMAND ${CMAKE_COMMAND}
-          "-DPROGRAM=$<TARGET_FILE:tdigest_error>"
-          "-DCASE=${case_name}"
-          "-DEXPECTED=${expected}"
-          -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_grid_offset_error.cmake")
-    endforeach()
   endif()
 
   if("test_mo_grid.pf" IN_LIST testsourcefiles OR "test_mo_grid_scaler.pf" IN_LIST testsourcefiles)
