@@ -37,9 +37,9 @@ contains
 
   !> \brief Check parser defaults, aliases, and option metadata.
   subroutine test_cli_parser(test)
-    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(cli_parser) :: parser
     integer(i4) :: i
 
