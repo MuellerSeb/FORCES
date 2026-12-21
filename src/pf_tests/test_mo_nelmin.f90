@@ -1,6 +1,6 @@
-module test_mo_nelmin
+program test_mo_nelmin
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind,   only: i4, dp
   use mo_nelmin, only: nelmin, nelminxy
 
@@ -26,6 +26,10 @@ module test_mo_nelmin
   !> tolerance
   real(dp), parameter ::  tt=1.0E-2_dp
 
+  type(test_suite) :: suite
+  call suite%run('nelmin', test_nelmin)
+  call suite%finish()
+
 contains
 
   real(dp) function rosenbrock(x)
@@ -38,8 +42,9 @@ contains
     rosenbrockxy = rosenbrock(p)
   end function rosenbrockxy
 
-  @test
-  subroutine test_nelmin()
+  !> \brief Minimize the Rosenbrock function with several configurations.
+  subroutine test_nelmin(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     start(1:n) = (/ -1.2_dp, 1.0_dp /)
     reqmin = 1.0E-08_dp
@@ -48,7 +53,7 @@ contains
     kcount = 500
     xmin = nelmin( rosenbrock, start, funcmin=ynewlo, varmin=reqmin, step=step, &
       konvge=konvge, maxeval=kcount, neval=icount, numrestart=numres, ierror=ifault, history=history)
-    @assertEqual(xmin, [1._dp, 1._dp], tolerance=tt, message='rosenbrock minimum 1')
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 1')
 
     start(1:n) = (/ -1.2_dp, 1.0_dp /)
     reqmin = 1.0E-08_dp
@@ -56,35 +61,35 @@ contains
     konvge = 10
     kcount = 500
     xmin = nelmin(rosenbrock, start, varmin=reqmin, step=step, konvge=konvge, maxeval=kcount)
-    @assertEqual(xmin, [1._dp, 1._dp], tolerance=tt, message='rosenbrock minimum 2')
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 2')
 
     start(1:n) = (/ -1.2_dp, 1.0_dp /)
     reqmin = 1.0E-08_dp
     konvge = 10
     kcount = 500
     xmin = nelmin(rosenbrock, start, varmin=reqmin, konvge=konvge, maxeval=kcount)
-    @assertEqual(xmin, [1._dp, 1._dp], tolerance=tt, message='rosenbrock minimum 3')
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 3')
 
     start(1:n) = (/ -1.2_dp, 1.0_dp /)
     konvge = 10
     kcount = 500
     xmin = nelmin(rosenbrock, start, konvge=konvge, maxeval=kcount)
-    @assertEqual(xmin, [1._dp, 1._dp], tolerance=tt, message='rosenbrock minimum 4')
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 4')
 
     start(1:n) = (/ -1.2_dp, 1.0_dp /)
     xmin = nelmin(rosenbrock, start)
-    @assertEqual(xmin, [1._dp, 1._dp], tolerance=tt, message='rosenbrock minimum 5')
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 5')
 
     start(1:n) = (/ -12.0_dp, 10.0_dp /)
     xmin = nelmin(rosenbrock, start)
-    @assertEqual(xmin, [1._dp, 1._dp], tolerance=tt, message='rosenbrock minimum 6')
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 6')
 
     start(1:n) = (/ -12.0_dp, 10.0_dp /)
     xx(1) = 1.0_dp
     yy(1) = 100.0_dp
     xmin = nelminxy(rosenbrockxy, start, xx, yy, neval=icount, history=history)
-    @assertEqual(xmin, [1._dp, 1._dp], tolerance=tt, message='rosenbrock minimum 7')
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 7')
 
   end subroutine test_nelmin
 
-end module test_mo_nelmin
+end program test_mo_nelmin
