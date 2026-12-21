@@ -1,173 +1,234 @@
-module test_mo_errormeasures
+program test_mo_errormeasures
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind         , only: i4, sp, dp
-  use mo_errormeasures, only: BIAS, KGE, KGEnocorr, KGEprime, KGEnp, KGEweighted, JDKGE, JDKGEweighted, LNNSE, MAE, MSE, NSE, wNSE, RMSE, SAE, SPAEF, SSE, CA
-  use mo_message, only: error_message
+  use mo_errormeasures, only: BIAS, KGE, KGEnocorr, KGEprime, KGEnp, KGEweighted, JDKGE, JDKGEweighted, &
+                            LNNSE, MAE, MSE, NSE, wNSE, RMSE, SAE, SPAEF, SSE, CA
   use mo_moment, only: stddev, average
 
   implicit none
 
-  real(dp)                    :: t_dp
-  real(sp)                    :: t_sp
-  real(dp), dimension(54)     :: vec1, vec2
-  real(dp), dimension(9,6,8)  :: arr1, arr2
-  logical,  dimension(54)     :: maskvec
-  logical,  dimension(9,6,8)  :: mask
+  real(dp), parameter :: t_dp = 2.e-4_dp
+  real(sp), parameter :: t_sp = 2.e-4_sp
+
+  !> \brief Reference fields and masks owned by one metric test.
+  type :: metric_fixture
+    real(dp) :: vec1(54), vec2(54)
+    real(dp) :: arr1(9,6,8), arr2(9,6,8)
+    logical :: maskvec(54), mask(9,6,8)
+  end type metric_fixture
+
+  type(test_suite) :: suite
+  call suite%run('error_bias', test_error_bias)
+  call suite%run('error_kge', test_error_kge)
+  call suite%run('error_kgenocorr', test_error_kgenocorr)
+  call suite%run('error_kgeprime', test_error_kgeprime)
+  call suite%run('error_kgenp', test_error_kgenp)
+  call suite%run('error_kgenp_ties', test_error_kgenp_ties)
+  call suite%run('error_kgeweighted', test_error_kgeweighted)
+  call suite%run('error_jdkge', test_error_jdkge)
+  call suite%run('error_jdkgeweighted', test_error_jdkgeweighted)
+  call suite%run('error_mae', test_error_mae)
+  call suite%run('error_mse', test_error_mse)
+  call suite%run('error_nse', test_error_nse)
+  call suite%run('error_wnse', test_error_wnse)
+  call suite%run('error_sae', test_error_sae)
+  call suite%run('error_sse', test_error_sse)
+  call suite%run('error_rmse', test_error_rmse)
+  call suite%run('error_lnnse', test_error_lnnse)
+  call suite%run('error_spaef', test_error_spaef)
+  call suite%run('error_ca', test_error_ca)
+  call suite%finish()
 
 contains
 
-  @test
-  subroutine errormeasures_initial()
+  !> \brief Read the reference grids and prepare the test inputs.
+  logical function load_fixture(test, data) result(loaded)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture), intent(out) :: data !< Reference values and masks.
+    integer(i4) :: i, j, k
+    integer :: unit, status
+    character(200) :: detail
 
-    integer(i4)                 :: i, j, k
-
-    write(*,*) ''
-    write(*,*) 'Test mo_errormeasures.f90'
-    !
-    ! read random mask - shape = (6,9,5)
-    !open(unit=20, file='field_maskf90.dat', action='read', status='old')
-    open(unit=20, file='./files/field_maskf90.dat', action='read', status='old')
-    do k = 1, size(arr1, dim=3)
-      do i = 1, size(arr1, dim=1)
-          read(20,*) (mask(i,j,k), j=1, size(arr1, dim=2))
+    loaded = .false.
+    open(newunit=unit, file='./files/field_maskf90.dat', action='read', status='old', iostat=status, iomsg=detail)
+    if (status /= 0) then
+      call test%assert_equal(status, 0, 'open mask fixture: ' // trim(detail))
+      return
+    end if
+    read_mask: do k = 1, size(data%mask, dim=3)
+      do i = 1, size(data%mask, dim=1)
+        read(unit, *, iostat=status, iomsg=detail) (data%mask(i,j,k), j=1, size(data%mask, dim=2))
+        if (status /= 0) exit read_mask
       end do
-    end do
-    close(20)
-    ! read random number array - shape = (6,9,5)
-    !open(unit=20, file='field.dat', action='read', status='old')
-    open(unit=20, file='./files/field.dat', action='read', status='old')
-    do k = 1, size(arr1, dim=3)
-      do i = 1, size(arr1, dim=1)
-          read(20,*) (arr1(i,j,k), j=1, size(arr1, dim=2))
-      end do
-      arr2(:,:,k) = arr1(:,:,k) + real(k, dp) / 5.0_dp
-    end do
-    close(20)
-    !
-    ! create example for 1D
-    vec1     = reshape(arr1(:,:,1), (/size(arr1, dim=1)*size(arr1, dim=2)/))
-    vec2     = reshape(arr1(:,:,2), (/size(arr1, dim=1)*size(arr1, dim=2)/))
-    maskvec  = reshape(mask(:,:,1), (/size(mask, dim=1)*size(mask, dim=2)/))
-    t_dp     = 2.e-4_dp
-    t_sp     = 2.e-4_sp
+    end do read_mask
+    close(unit)
+    if (status /= 0) then
+      call test%assert_equal(status, 0, 'read mask fixture: ' // trim(detail))
+      return
+    end if
 
-  end subroutine errormeasures_initial
+    open(newunit=unit, file='./files/field.dat', action='read', status='old', iostat=status, iomsg=detail)
+    if (status /= 0) then
+      call test%assert_equal(status, 0, 'open field fixture: ' // trim(detail))
+      return
+    end if
+    read_field: do k = 1, size(data%arr1, dim=3)
+      do i = 1, size(data%arr1, dim=1)
+        read(unit, *, iostat=status, iomsg=detail) (data%arr1(i,j,k), j=1, size(data%arr1, dim=2))
+        if (status /= 0) exit read_field
+      end do
+      data%arr2(:,:,k) = data%arr1(:,:,k) + real(k, dp) / 5.0_dp
+    end do read_field
+    close(unit)
+    if (status /= 0) then
+      call test%assert_equal(status, 0, 'read field fixture: ' // trim(detail))
+      return
+    end if
+
+    data%vec1 = reshape(data%arr1(:,:,1), [size(data%vec1)])
+    data%vec2 = reshape(data%arr1(:,:,2), [size(data%vec2)])
+    data%maskvec = reshape(data%mask(:,:,1), [size(data%maskvec)])
+    loaded = .true.
+  end function load_fixture
 
   ! Test Bias (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_bias()
+  !> \brief Check bias across kinds and ranks, with and without a mask.
+  subroutine test_error_bias(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(BIAS(real(vec1, sp), real(vec2, sp), mask=maskvec), 1.4353_sp, tolerance = t_sp)
-    @assertEqual(BIAS(vec1, vec2, mask=maskvec), 1.4353_dp, tolerance = t_dp)
-    @assertEqual(BIAS(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), 2.0813_sp, tolerance = t_sp)
-    @assertEqual(BIAS(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), 2.0813_dp, tolerance = t_dp)
-    @assertEqual(BIAS(real(arr1, sp), real(arr2, sp), mask=mask), 0.9097_sp, tolerance = t_sp)
-    @assertEqual(BIAS(arr1, arr2, mask=mask), 0.9097_dp, tolerance = t_dp)
+    call test%assert_close(BIAS(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 1.4353_sp, t_sp)
+    call test%assert_close(BIAS(data%vec1, data%vec2, mask=data%maskvec), 1.4353_dp, t_dp)
+    call test%assert_close(BIAS(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), 2.0813_sp, t_sp)
+    call test%assert_close(BIAS(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), 2.0813_dp, t_dp)
+    call test%assert_close(BIAS(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.9097_sp, t_sp)
+    call test%assert_close(BIAS(data%arr1, data%arr2, mask=data%mask), 0.9097_dp, t_dp)
 
     ! Without mask
-    @assertEqual(BIAS(real(vec1, sp), real(vec2, sp)), -1.4040_sp, tolerance = t_sp)
-    @assertEqual(BIAS(vec1, vec2), -1.4040_dp, tolerance = t_dp)
-    @assertEqual(BIAS(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), -0.5995_sp, tolerance = t_sp)
-    @assertEqual(BIAS(arr1(:,:,1), arr2(:,:,4)), -0.5995_dp, tolerance = t_dp)
-    @assertEqual(BIAS(real(arr1, sp), real(arr2, sp)), 0.9000_sp, tolerance = t_sp)
-    @assertEqual(BIAS(arr1, arr2), 0.9000_dp, tolerance = t_dp)
+    call test%assert_close(BIAS(real(data%vec1, sp), real(data%vec2, sp)), -1.4040_sp, t_sp)
+    call test%assert_close(BIAS(data%vec1, data%vec2), -1.4040_dp, t_dp)
+    call test%assert_close(BIAS(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), -0.5995_sp, t_sp)
+    call test%assert_close(BIAS(data%arr1(:,:,1), data%arr2(:,:,4)), -0.5995_dp, t_dp)
+    call test%assert_close(BIAS(real(data%arr1, sp), real(data%arr2, sp)), 0.9000_sp, t_sp)
+    call test%assert_close(BIAS(data%arr1, data%arr2), 0.9000_dp, t_dp)
 
   end subroutine test_error_bias
 
   ! Test KGE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_kge()
+  !> \brief Check Kling–Gupta efficiency across kinds and ranks.
+  subroutine test_error_kge(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(KGE(real(vec1, sp), real(vec2, sp), mask=maskvec), 0.1783_sp, tolerance = t_sp)
-    @assertEqual(KGE(vec1, vec2, mask=maskvec), 0.1783_dp, tolerance = t_dp)
-    @assertEqual(KGE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), -0.4730_sp, tolerance = t_sp)
-    @assertEqual(KGE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), -0.4730_dp, tolerance = t_dp)
-    @assertEqual(KGE(real(arr1, sp), real(arr2, sp), mask=mask), 0.7631_sp, tolerance = t_sp)
-    @assertEqual(KGE(arr1, arr2, mask=mask), 0.7631_dp, tolerance = t_dp)
+    call test%assert_close(KGE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 0.1783_sp, t_sp)
+    call test%assert_close(KGE(data%vec1, data%vec2, mask=data%maskvec), 0.1783_dp, t_dp)
+    call test%assert_close(KGE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), -0.4730_sp, t_sp)
+    call test%assert_close(KGE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), -0.4730_dp, t_dp)
+    call test%assert_close(KGE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.7631_sp, t_sp)
+    call test%assert_close(KGE(data%arr1, data%arr2, mask=data%mask), 0.7631_dp, t_dp)
 
     ! Without mask
-    @assertEqual(KGE(real(vec1, sp), real(vec2, sp)), -0.1305_sp, tolerance = t_sp)
-    @assertEqual(KGE(vec1, vec2), -0.1305_dp, tolerance = t_dp)
-    @assertEqual(KGE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), -0.4589_sp, tolerance = t_sp)
-    @assertEqual(KGE(arr1(:,:,1), arr2(:,:,4)), -0.4589_dp, tolerance = t_dp)
-    @assertEqual(KGE(real(arr1, sp), real(arr2, sp)), 0.8306_sp, tolerance = t_sp)
-    @assertEqual(KGE(arr1, arr2), 0.8306_dp, tolerance = t_dp)
+    call test%assert_close(KGE(real(data%vec1, sp), real(data%vec2, sp)), -0.1305_sp, t_sp)
+    call test%assert_close(KGE(data%vec1, data%vec2), -0.1305_dp, t_dp)
+    call test%assert_close(KGE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), -0.4589_sp, t_sp)
+    call test%assert_close(KGE(data%arr1(:,:,1), data%arr2(:,:,4)), -0.4589_dp, t_dp)
+    call test%assert_close(KGE(real(data%arr1, sp), real(data%arr2, sp)), 0.8306_sp, t_sp)
+    call test%assert_close(KGE(data%arr1, data%arr2), 0.8306_dp, t_dp)
 
   end subroutine test_error_kge
 
   ! Test KGEnocorr (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_kgenocorr()
+  !> \brief Check Kling–Gupta efficiency without the correlation term.
+  subroutine test_error_kgenocorr(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(KGEnocorr(real(vec1, sp), real(vec2, sp), mask=maskvec), 0.3867_sp, tolerance = t_sp)
-    @assertEqual(KGEnocorr(vec1, vec2, mask=maskvec), 0.3867_dp, tolerance = t_dp)
-    @assertEqual(KGEnocorr(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), -0.0224_sp, tolerance = t_sp)
-    @assertEqual(KGEnocorr(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), -0.0224_dp, tolerance = t_dp)
-    @assertEqual(KGEnocorr(real(arr1, sp), real(arr2, sp), mask=mask), 0.7631_sp, tolerance = t_sp)
-    @assertEqual(KGEnocorr(arr1, arr2, mask=mask), 0.7631_dp, tolerance = t_dp)
+    call test%assert_close(KGEnocorr(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 0.3867_sp, t_sp)
+    call test%assert_close(KGEnocorr(data%vec1, data%vec2, mask=data%maskvec), 0.3867_dp, t_dp)
+    call test%assert_close(KGEnocorr(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), &
+      -0.0224_sp, t_sp)
+    call test%assert_close(KGEnocorr(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), -0.0224_dp, t_dp)
+    call test%assert_close(KGEnocorr(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.7631_sp, t_sp)
+    call test%assert_close(KGEnocorr(data%arr1, data%arr2, mask=data%mask), 0.7631_dp, t_dp)
 
     ! Without mask
-    @assertEqual(KGEnocorr(real(vec1, sp), real(vec2, sp)), 0.5066_sp, tolerance = t_sp)
-    @assertEqual(KGEnocorr(vec1, vec2), 0.5066_dp, tolerance = t_dp)
-    @assertEqual(KGEnocorr(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), 0.0887_sp, tolerance = t_sp)
-    @assertEqual(KGEnocorr(arr1(:,:,1), arr2(:,:,4)), 0.0887_dp, tolerance = t_dp)
-    @assertEqual(KGEnocorr(real(arr1, sp), real(arr2, sp)), 0.8307_sp, tolerance = t_sp)
-    @assertEqual(KGEnocorr(arr1, arr2), 0.8307_dp, tolerance = t_dp)
+    call test%assert_close(KGEnocorr(real(data%vec1, sp), real(data%vec2, sp)), 0.5066_sp, t_sp)
+    call test%assert_close(KGEnocorr(data%vec1, data%vec2), 0.5066_dp, t_dp)
+    call test%assert_close(KGEnocorr(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), 0.0887_sp, t_sp)
+    call test%assert_close(KGEnocorr(data%arr1(:,:,1), data%arr2(:,:,4)), 0.0887_dp, t_dp)
+    call test%assert_close(KGEnocorr(real(data%arr1, sp), real(data%arr2, sp)), 0.8307_sp, t_sp)
+    call test%assert_close(KGEnocorr(data%arr1, data%arr2), 0.8307_dp, t_dp)
 
   end subroutine test_error_kgenocorr
 
   ! Test KGEprime (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_kgeprime()
+  !> \brief Check modified Kling–Gupta efficiency across kinds and ranks.
+  subroutine test_error_kgeprime(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(KGEprime(real(vec1, sp), real(vec2, sp), mask=maskvec), 0.2861_sp, tolerance = t_sp)
-    @assertEqual(KGEprime(vec1, vec2, mask=maskvec), 0.2861_dp, tolerance = t_dp)
-    @assertEqual(KGEprime(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), -0.5216_sp, tolerance = t_sp)
-    @assertEqual(KGEprime(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), -0.5216_dp, tolerance = t_dp)
-    @assertEqual(KGEprime(real(arr1, sp), real(arr2, sp), mask=mask), 0.8379_sp, tolerance = t_sp)
-    @assertEqual(KGEprime(arr1, arr2, mask=mask), 0.8379_dp, tolerance = t_dp)
+    call test%assert_close(KGEprime(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 0.2861_sp, t_sp)
+    call test%assert_close(KGEprime(data%vec1, data%vec2, mask=data%maskvec), 0.2861_dp, t_dp)
+    call test%assert_close(KGEprime(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), &
+      -0.5216_sp, t_sp)
+    call test%assert_close(KGEprime(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), -0.5216_dp, t_dp)
+    call test%assert_close(KGEprime(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.8379_sp, t_sp)
+    call test%assert_close(KGEprime(data%arr1, data%arr2, mask=data%mask), 0.8379_dp, t_dp)
 
     ! Without mask
-    @assertEqual(KGEprime(real(vec1, sp), real(vec2, sp)), -0.0745_sp, tolerance = t_sp)
-    @assertEqual(KGEprime(vec1, vec2), -0.0745_dp, tolerance = t_dp)
-    @assertEqual(KGEprime(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), -0.4522_sp, tolerance = t_sp)
-    @assertEqual(KGEprime(arr1(:,:,1), arr2(:,:,4)), -0.4522_dp, tolerance = t_dp)
-    @assertEqual(KGEprime(real(arr1, sp), real(arr2, sp)), 0.8649_sp, tolerance = t_sp)
-    @assertEqual(KGEprime(arr1, arr2), 0.8649_dp, tolerance = t_dp)
+    call test%assert_close(KGEprime(real(data%vec1, sp), real(data%vec2, sp)), -0.0745_sp, t_sp)
+    call test%assert_close(KGEprime(data%vec1, data%vec2), -0.0745_dp, t_dp)
+    call test%assert_close(KGEprime(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), -0.4522_sp, t_sp)
+    call test%assert_close(KGEprime(data%arr1(:,:,1), data%arr2(:,:,4)), -0.4522_dp, t_dp)
+    call test%assert_close(KGEprime(real(data%arr1, sp), real(data%arr2, sp)), 0.8649_sp, t_sp)
+    call test%assert_close(KGEprime(data%arr1, data%arr2), 0.8649_dp, t_dp)
 
   end subroutine test_error_kgeprime
 
   ! Test KGEnp (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_kgenp()
+  !> \brief Check nonparametric Kling–Gupta efficiency across kinds and ranks.
+  subroutine test_error_kgenp(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(KGEnp(real(vec1, sp), real(vec2, sp), mask=maskvec), 0.2919_sp, tolerance = t_sp)
-    @assertEqual(KGEnp(vec1, vec2, mask=maskvec), 0.2919_dp, tolerance = t_dp)
-    @assertEqual(KGEnp(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), -0.2651_sp, tolerance = t_sp)
-    @assertEqual(KGEnp(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), -0.2651_dp, tolerance = t_dp)
-    @assertEqual(KGEnp(real(arr1, sp), real(arr2, sp), mask=mask), 0.8379_sp, tolerance = t_sp)
-    @assertEqual(KGEnp(arr1, arr2, mask=mask), 0.8379_dp, tolerance = t_dp)
+    call test%assert_close(KGEnp(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 0.2919_sp, t_sp)
+    call test%assert_close(KGEnp(data%vec1, data%vec2, mask=data%maskvec), 0.2919_dp, t_dp)
+    call test%assert_close(KGEnp(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), -0.2651_sp, t_sp)
+    call test%assert_close(KGEnp(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), -0.2651_dp, t_dp)
+    call test%assert_close(KGEnp(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.8379_sp, t_sp)
+    call test%assert_close(KGEnp(data%arr1, data%arr2, mask=data%mask), 0.8379_dp, t_dp)
 
     ! Without mask
-    @assertEqual(KGEnp(real(vec1, sp), real(vec2, sp)), -0.0533_sp, tolerance = t_sp)
-    @assertEqual(KGEnp(vec1, vec2), -0.0533_dp, tolerance = t_dp)
-    @assertEqual(KGEnp(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), -0.1820_sp, tolerance = t_sp)
-    @assertEqual(KGEnp(arr1(:,:,1), arr2(:,:,4)), -0.1820_dp, tolerance = t_dp)
-    @assertEqual(KGEnp(real(arr1, sp), real(arr2, sp)), 0.8667_sp, tolerance = t_sp)
-    @assertEqual(KGEnp(arr1, arr2), 0.8667_dp, tolerance = t_dp)
+    call test%assert_close(KGEnp(real(data%vec1, sp), real(data%vec2, sp)), -0.0533_sp, t_sp)
+    call test%assert_close(KGEnp(data%vec1, data%vec2), -0.0533_dp, t_dp)
+    call test%assert_close(KGEnp(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), -0.1820_sp, t_sp)
+    call test%assert_close(KGEnp(data%arr1(:,:,1), data%arr2(:,:,4)), -0.1820_dp, t_dp)
+    call test%assert_close(KGEnp(real(data%arr1, sp), real(data%arr2, sp)), 0.8667_sp, t_sp)
+    call test%assert_close(KGEnp(data%arr1, data%arr2), 0.8667_dp, t_dp)
 
   end subroutine test_error_kgenp
 
   ! Test KGEnp with tied values (e.g. repeated zero flows): Spearman correlation
   ! must use averaged (midrank) ranks, not raw sort-order ranks.
-  @test
-  subroutine test_error_kgenp_ties()
+  !> \brief Check nonparametric Kling–Gupta efficiency for tied observations.
+  subroutine test_error_kgenp_ties(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(dp), dimension(3) :: xt, yt
     real(dp), dimension(4) :: xt2, yt2
@@ -177,62 +238,71 @@ contains
     ! this exercises the tie-scan boundary that must never read past the array
     yt = (/ 1.0_dp, 2.0_dp, 2.0_dp /)
 
-    @assertEqual(KGEnp(real(xt, sp), real(yt, sp)), 0.4212_sp, tolerance = t_sp)
-    @assertEqual(KGEnp(xt, yt), 0.4212_dp, tolerance = t_dp)
+    call test%assert_close(KGEnp(real(xt, sp), real(yt, sp)), 0.4212_sp, t_sp)
+    call test%assert_close(KGEnp(xt, yt), 0.4212_dp, t_dp)
 
     ! Same boundary case, but with a longer tie run (three tied values instead
     ! of two) ending at the last position
     xt2 = (/ 1.0_dp, 2.0_dp, 2.0_dp, 2.0_dp /)
     yt2 = (/ 4.0_dp, 3.0_dp, 2.0_dp, 1.0_dp /)
 
-    @assertEqual(KGEnp(real(xt2, sp), real(yt2, sp)), -0.8301_sp, tolerance = t_sp)
-    @assertEqual(KGEnp(xt2, yt2), -0.8301_dp, tolerance = t_dp)
+    call test%assert_close(KGEnp(real(xt2, sp), real(yt2, sp)), -0.8301_sp, t_sp)
+    call test%assert_close(KGEnp(xt2, yt2), -0.8301_dp, t_dp)
 
   end subroutine test_error_kgenp_ties
 
   ! Test KGEweighted (order: sp-dp, 1D-2D-3D)
   ! Default weights (sr=salpha=sbeta=1.0) must reduce exactly to KGE, so the
   ! reference values below intentionally match test_error_kge() above.
-  @test
-  subroutine test_error_kgeweighted()
+  !> \brief Check weighted Kling–Gupta efficiency.
+  subroutine test_error_kgeweighted(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask, default weights
-    @assertEqual(KGEweighted(real(vec1, sp), real(vec2, sp), mask=maskvec), 0.1783_sp, tolerance = t_sp)
-    @assertEqual(KGEweighted(vec1, vec2, mask=maskvec), 0.1783_dp, tolerance = t_dp)
-    @assertEqual(KGEweighted(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), -0.4730_sp, tolerance = t_sp)
-    @assertEqual(KGEweighted(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), -0.4730_dp, tolerance = t_dp)
-    @assertEqual(KGEweighted(real(arr1, sp), real(arr2, sp), mask=mask), 0.7631_sp, tolerance = t_sp)
-    @assertEqual(KGEweighted(arr1, arr2, mask=mask), 0.7631_dp, tolerance = t_dp)
+    call test%assert_close(KGEweighted(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 0.1783_sp, t_sp)
+    call test%assert_close(KGEweighted(data%vec1, data%vec2, mask=data%maskvec), 0.1783_dp, t_dp)
+    call test%assert_close(KGEweighted(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), &
+      -0.4730_sp, t_sp)
+    call test%assert_close(KGEweighted(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), -0.4730_dp, t_dp)
+    call test%assert_close(KGEweighted(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.7631_sp, t_sp)
+    call test%assert_close(KGEweighted(data%arr1, data%arr2, mask=data%mask), 0.7631_dp, t_dp)
 
     ! Without mask, default weights
-    @assertEqual(KGEweighted(real(vec1, sp), real(vec2, sp)), -0.1305_sp, tolerance = t_sp)
-    @assertEqual(KGEweighted(vec1, vec2), -0.1305_dp, tolerance = t_dp)
-    @assertEqual(KGEweighted(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), -0.4589_sp, tolerance = t_sp)
-    @assertEqual(KGEweighted(arr1(:,:,1), arr2(:,:,4)), -0.4589_dp, tolerance = t_dp)
-    @assertEqual(KGEweighted(real(arr1, sp), real(arr2, sp)), 0.8306_sp, tolerance = t_sp)
-    @assertEqual(KGEweighted(arr1, arr2), 0.8306_dp, tolerance = t_dp)
+    call test%assert_close(KGEweighted(real(data%vec1, sp), real(data%vec2, sp)), -0.1305_sp, t_sp)
+    call test%assert_close(KGEweighted(data%vec1, data%vec2), -0.1305_dp, t_dp)
+    call test%assert_close(KGEweighted(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), -0.4589_sp, t_sp)
+    call test%assert_close(KGEweighted(data%arr1(:,:,1), data%arr2(:,:,4)), -0.4589_dp, t_dp)
+    call test%assert_close(KGEweighted(real(data%arr1, sp), real(data%arr2, sp)), 0.8306_sp, t_sp)
+    call test%assert_close(KGEweighted(data%arr1, data%arr2), 0.8306_dp, t_dp)
 
     ! With mask, non-default weight on the variability (alpha) term: must differ from KGE
-    @assertEqual(KGEweighted(real(vec1, sp), real(vec2, sp), mask=maskvec, salpha=2.0_sp), -0.0842_sp, tolerance = t_sp)
-    @assertEqual(KGEweighted(vec1, vec2, mask=maskvec, salpha=2.0_dp), -0.0842_dp, tolerance = t_dp)
+    call test%assert_close(KGEweighted(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec, salpha=2.0_sp), &
+      -0.0842_sp, t_sp)
+    call test%assert_close(KGEweighted(data%vec1, data%vec2, mask=data%maskvec, salpha=2.0_dp), -0.0842_dp, t_dp)
 
   end subroutine test_error_kgeweighted
 
   ! Test JDKGE (order: sp-dp, 1D only; default dt=daily)
-  @test
-  subroutine test_error_jdkge()
-
+  !> \brief Check the Jensen–Shannon information term and efficiency scores.
+  subroutine test_error_jdkge(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
     real(dp), dimension(10) :: xc, yc
     real(dp), dimension(20) :: xd, yd1, yd2
     integer(i4) :: k
 
+    if (.not. load_fixture(test, data)) return
+
     ! With mask
-    @assertEqual(JDKGE(real(vec1, sp), real(vec2, sp), mask=maskvec), 0.0709_sp, tolerance = t_sp)
-    @assertEqual(JDKGE(vec1, vec2, mask=maskvec), 0.0709_dp, tolerance = t_dp)
+    call test%assert_close(JDKGE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 0.0709_sp, t_sp)
+    call test%assert_close(JDKGE(data%vec1, data%vec2, mask=data%maskvec), 0.0709_dp, t_dp)
 
     ! Without mask
-    @assertEqual(JDKGE(real(vec1, sp), real(vec2, sp)), -0.1564_sp, tolerance = t_sp)
-    @assertEqual(JDKGE(vec1, vec2), -0.1564_dp, tolerance = t_dp)
+    call test%assert_close(JDKGE(real(data%vec1, sp), real(data%vec2, sp)), -0.1564_sp, t_sp)
+    call test%assert_close(JDKGE(data%vec1, data%vec2), -0.1564_dp, t_dp)
 
     ! Both series equal, non-zero constants: every valid log-value collapses
     ! to one point, so the JSD histogram would see a zero-width range (jsd=0,
@@ -247,8 +317,8 @@ contains
     ! well-defined, finite, distinctly-bad-but-not-NaN score.
     xc = 5.0_dp
     yc = 5.0_dp
-    @assertEqual(JDKGE(real(xc, sp), real(yc, sp)), 0.0_sp, tolerance = t_sp)
-    @assertEqual(JDKGE(xc, yc), 0.0_dp, tolerance = t_dp)
+    call test%assert_close(JDKGE(real(xc, sp), real(yc, sp)), 0.0_sp, t_sp)
+    call test%assert_close(JDKGE(xc, yc), 0.0_dp, t_dp)
 
     ! Both series entirely zero: no positive value exists in either series to
     ! build an epsilon or take a logarithm from (jsd=0, guarded separately).
@@ -259,8 +329,8 @@ contains
     ! FP-exception issue as above); it now evaluates cleanly too.
     xc = 0.0_dp
     yc = 0.0_dp
-    @assertEqual(JDKGE(real(xc, sp), real(yc, sp)), 0.0_sp, tolerance = t_sp)
-    @assertEqual(JDKGE(xc, yc), 0.0_dp, tolerance = t_dp)
+    call test%assert_close(JDKGE(real(xc, sp), real(yc, sp)), 0.0_sp, t_sp)
+    call test%assert_close(JDKGE(xc, yc), 0.0_dp, t_dp)
 
     ! JDKGE's whole reason to exist beyond KGEprime is catching a mismatch in
     ! the log-flow *distribution shape* that correlation/CV-ratio/bias-ratio
@@ -280,38 +350,41 @@ contains
             24.6396_dp, 25.8555_dp, 26.5727_dp, 27.1089_dp, 27.5461_dp, &
             27.9197_dp, 28.2484_dp, 28.5433_dp, 28.8118_dp, 29.0591_dp /)
 
-    @assertEqual(KGEprime(real(xd, sp), real(yd1, sp)), 0.9500_sp, tolerance = t_sp)
-    @assertEqual(KGEprime(xd, yd1), 0.9500_dp, tolerance = t_dp)
-    @assertEqual(KGEprime(real(xd, sp), real(yd2, sp)), 0.9306_sp, tolerance = t_sp)
-    @assertEqual(KGEprime(xd, yd2), 0.9306_dp, tolerance = t_dp)
+    call test%assert_close(KGEprime(real(xd, sp), real(yd1, sp)), 0.9500_sp, t_sp)
+    call test%assert_close(KGEprime(xd, yd1), 0.9500_dp, t_dp)
+    call test%assert_close(KGEprime(real(xd, sp), real(yd2, sp)), 0.9306_sp, t_sp)
+    call test%assert_close(KGEprime(xd, yd2), 0.9306_dp, t_dp)
 
-    @assertEqual(JDKGE(real(xd, sp), real(yd1, sp)), 0.8121_sp, tolerance = t_sp)
-    @assertEqual(JDKGE(xd, yd1), 0.8121_dp, tolerance = t_dp)
-    @assertEqual(JDKGE(real(xd, sp), real(yd2, sp)), 0.6281_sp, tolerance = t_sp)
-    @assertEqual(JDKGE(xd, yd2), 0.6281_dp, tolerance = t_dp)
+    call test%assert_close(JDKGE(real(xd, sp), real(yd1, sp)), 0.8121_sp, t_sp)
+    call test%assert_close(JDKGE(xd, yd1), 0.8121_dp, t_dp)
+    call test%assert_close(JDKGE(real(xd, sp), real(yd2, sp)), 0.6281_sp, t_sp)
+    call test%assert_close(JDKGE(xd, yd2), 0.6281_dp, t_dp)
 
     ! The actual point: KGEprime moves by less than 0.03 between the two,
     ! JDKGE moves by more than 0.15 - JDKGE is far more sensitive to the
     ! distribution-shape mismatch than KGEprime is.
-    @assertTrue(abs(KGEprime(xd, yd1) - KGEprime(xd, yd2)) < 0.03_dp)
-    @assertTrue((JDKGE(xd, yd1) - JDKGE(xd, yd2)) > 0.15_dp)
+    call test%assert_true(abs(KGEprime(xd, yd1) - KGEprime(xd, yd2)) < 0.03_dp)
+    call test%assert_true((JDKGE(xd, yd1) - JDKGE(xd, yd2)) > 0.15_dp)
 
   end subroutine test_error_jdkge
 
   ! Test JDKGEweighted (order: sp-dp, 1D only; default dt=daily, default weights)
-  @test
-  subroutine test_error_jdkgeweighted()
-
+  !> \brief Check weighting in the Jensen–Shannon efficiency score.
+  subroutine test_error_jdkgeweighted(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
     real(dp), dimension(10) :: xc, yc
     real(dp), dimension(20) :: xd, yd1, yd2
     integer(i4) :: k
 
+    if (.not. load_fixture(test, data)) return
+
     ! Default weights (sr=sgamma=sbeta=sjsd=1.0) must reduce exactly to JDKGE,
     ! so the reference values below intentionally match test_error_jdkge() above.
-    @assertEqual(JDKGEweighted(real(vec1, sp), real(vec2, sp), mask=maskvec), 0.0709_sp, tolerance = t_sp)
-    @assertEqual(JDKGEweighted(vec1, vec2, mask=maskvec), 0.0709_dp, tolerance = t_dp)
-    @assertEqual(JDKGEweighted(real(vec1, sp), real(vec2, sp)), -0.1564_sp, tolerance = t_sp)
-    @assertEqual(JDKGEweighted(vec1, vec2), -0.1564_dp, tolerance = t_dp)
+    call test%assert_close(JDKGEweighted(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 0.0709_sp, t_sp)
+    call test%assert_close(JDKGEweighted(data%vec1, data%vec2, mask=data%maskvec), 0.0709_dp, t_dp)
+    call test%assert_close(JDKGEweighted(real(data%vec1, sp), real(data%vec2, sp)), -0.1564_sp, t_sp)
+    call test%assert_close(JDKGEweighted(data%vec1, data%vec2), -0.1564_dp, t_dp)
 
     ! Same degenerate inputs as test_error_jdkge(): with default weights this
     ! reduces exactly to JDKGE, so it must evaluate to the same well-defined
@@ -319,12 +392,12 @@ contains
     ! reasoning behind r=0/gamma=1/beta=1 in these zero-variance corner cases).
     xc = 5.0_dp
     yc = 5.0_dp
-    @assertEqual(JDKGEweighted(real(xc, sp), real(yc, sp)), 0.0_sp, tolerance = t_sp)
-    @assertEqual(JDKGEweighted(xc, yc), 0.0_dp, tolerance = t_dp)
+    call test%assert_close(JDKGEweighted(real(xc, sp), real(yc, sp)), 0.0_sp, t_sp)
+    call test%assert_close(JDKGEweighted(xc, yc), 0.0_dp, t_dp)
     xc = 0.0_dp
     yc = 0.0_dp
-    @assertEqual(JDKGEweighted(real(xc, sp), real(yc, sp)), 0.0_sp, tolerance = t_sp)
-    @assertEqual(JDKGEweighted(xc, yc), 0.0_dp, tolerance = t_dp)
+    call test%assert_close(JDKGEweighted(real(xc, sp), real(yc, sp)), 0.0_sp, t_sp)
+    call test%assert_close(JDKGEweighted(xc, yc), 0.0_dp, t_dp)
 
     ! Same shape-mismatched pair as test_error_jdkge(). sjsd=0 must switch the
     ! divergence term off entirely and reduce JDKGEweighted exactly to
@@ -337,227 +410,267 @@ contains
             24.6396_dp, 25.8555_dp, 26.5727_dp, 27.1089_dp, 27.5461_dp, &
             27.9197_dp, 28.2484_dp, 28.5433_dp, 28.8118_dp, 29.0591_dp /)
 
-    @assertEqual(JDKGEweighted(real(xd, sp), real(yd1, sp), sjsd=0.0_sp), KGEprime(real(xd, sp), real(yd1, sp)), tolerance = t_sp)
-    @assertEqual(JDKGEweighted(xd, yd1, sjsd=0.0_dp), KGEprime(xd, yd1), tolerance = t_dp)
-    @assertEqual(JDKGEweighted(real(xd, sp), real(yd2, sp), sjsd=0.0_sp), KGEprime(real(xd, sp), real(yd2, sp)), tolerance = t_sp)
-    @assertEqual(JDKGEweighted(xd, yd2, sjsd=0.0_dp), KGEprime(xd, yd2), tolerance = t_dp)
+    call test%assert_close(JDKGEweighted(real(xd, sp), real(yd1, sp), sjsd=0.0_sp), KGEprime(real(xd, sp), real(yd1, sp)), t_sp)
+    call test%assert_close(JDKGEweighted(xd, yd1, sjsd=0.0_dp), KGEprime(xd, yd1), t_dp)
+    call test%assert_close(JDKGEweighted(real(xd, sp), real(yd2, sp), sjsd=0.0_sp), KGEprime(real(xd, sp), real(yd2, sp)), t_sp)
+    call test%assert_close(JDKGEweighted(xd, yd2, sjsd=0.0_dp), KGEprime(xd, yd2), t_dp)
 
     ! Emphasizing the divergence term (sjsd=2.0) must move the score further
     ! below the default-weight JDKGE value, and by more for the pair with the
     ! larger distribution mismatch (yd2) than the aligned one (yd1).
-    @assertEqual(JDKGEweighted(real(xd, sp), real(yd1, sp), sjsd=2.0_sp), 0.6343_sp, tolerance = t_sp)
-    @assertEqual(JDKGEweighted(xd, yd1, sjsd=2.0_dp), 0.6343_dp, tolerance = t_dp)
-    @assertEqual(JDKGEweighted(real(xd, sp), real(yd2, sp), sjsd=2.0_sp), 0.2659_sp, tolerance = t_sp)
-    @assertEqual(JDKGEweighted(xd, yd2, sjsd=2.0_dp), 0.2659_dp, tolerance = t_dp)
-    @assertTrue(JDKGEweighted(xd, yd1, sjsd=2.0_dp) < JDKGE(xd, yd1))
-    @assertTrue(JDKGEweighted(xd, yd2, sjsd=2.0_dp) < JDKGE(xd, yd2))
+    call test%assert_close(JDKGEweighted(real(xd, sp), real(yd1, sp), sjsd=2.0_sp), 0.6343_sp, t_sp)
+    call test%assert_close(JDKGEweighted(xd, yd1, sjsd=2.0_dp), 0.6343_dp, t_dp)
+    call test%assert_close(JDKGEweighted(real(xd, sp), real(yd2, sp), sjsd=2.0_sp), 0.2659_sp, t_sp)
+    call test%assert_close(JDKGEweighted(xd, yd2, sjsd=2.0_dp), 0.2659_dp, t_dp)
+    call test%assert_true(JDKGEweighted(xd, yd1, sjsd=2.0_dp) < JDKGE(xd, yd1))
+    call test%assert_true(JDKGEweighted(xd, yd2, sjsd=2.0_dp) < JDKGE(xd, yd2))
 
   end subroutine test_error_jdkgeweighted
 
   ! Test MAE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_mae()
+  !> \brief Check mean absolute error across kinds and ranks.
+  subroutine test_error_mae(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(MAE(real(vec1, sp), real(vec2, sp), mask=maskvec), 1.6123_sp, tolerance = t_sp)
-    @assertEqual(MAE(vec1, vec2, mask=maskvec), 1.6123_dp, tolerance = t_dp)
-    @assertEqual(MAE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), 2.1134_sp, tolerance = t_sp)
-    @assertEqual(MAE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), 2.1134_dp, tolerance = t_dp)
-    @assertEqual(MAE(real(arr1, sp), real(arr2, sp), mask=mask), 0.9097_sp, tolerance = t_sp)
-    @assertEqual(MAE(arr1, arr2, mask=mask), 0.9097_dp, tolerance = t_dp)
+    call test%assert_close(MAE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 1.6123_sp, t_sp)
+    call test%assert_close(MAE(data%vec1, data%vec2, mask=data%maskvec), 1.6123_dp, t_dp)
+    call test%assert_close(MAE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), 2.1134_sp, t_sp)
+    call test%assert_close(MAE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), 2.1134_dp, t_dp)
+    call test%assert_close(MAE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.9097_sp, t_sp)
+    call test%assert_close(MAE(data%arr1, data%arr2, mask=data%mask), 0.9097_dp, t_dp)
 
     ! Without mask
-    @assertEqual(MAE(real(vec1, sp), real(vec2, sp)), 2.8149_sp, tolerance = t_sp)
-    @assertEqual(MAE(vec1, vec2), 2.8149_dp, tolerance = t_dp)
-    @assertEqual(MAE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), 2.5415_sp, tolerance = t_sp)
-    @assertEqual(MAE(arr1(:,:,1), arr2(:,:,4)), 2.5415_dp, tolerance = t_dp)
-    @assertEqual(MAE(real(arr1, sp), real(arr2, sp)), 0.9000_sp, tolerance = t_sp)
-    @assertEqual(MAE(arr1, arr2), 0.9000_dp, tolerance = t_dp)
+    call test%assert_close(MAE(real(data%vec1, sp), real(data%vec2, sp)), 2.8149_sp, t_sp)
+    call test%assert_close(MAE(data%vec1, data%vec2), 2.8149_dp, t_dp)
+    call test%assert_close(MAE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), 2.5415_sp, t_sp)
+    call test%assert_close(MAE(data%arr1(:,:,1), data%arr2(:,:,4)), 2.5415_dp, t_dp)
+    call test%assert_close(MAE(real(data%arr1, sp), real(data%arr2, sp)), 0.9000_sp, t_sp)
+    call test%assert_close(MAE(data%arr1, data%arr2), 0.9000_dp, t_dp)
 
   end subroutine test_error_mae
 
   ! Test MSE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_mse()
+  !> \brief Check mean squared error across kinds and ranks.
+  subroutine test_error_mse(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(MSE(real(vec1, sp), real(vec2, sp), mask=maskvec), 4.2183_sp, tolerance = t_sp)
-    @assertEqual(MSE(vec1, vec2, mask=maskvec), 4.2183_dp, tolerance = t_dp)
-    @assertEqual(MSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), 5.6920_sp, tolerance = t_sp)
-    @assertEqual(MSE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), 5.6920_dp, tolerance = t_dp)
-    @assertEqual(MSE(real(arr1, sp), real(arr2, sp), mask=mask), 1.0287_sp, tolerance = t_sp)
-    @assertEqual(MSE(arr1, arr2, mask=mask), 1.0287_dp, tolerance = t_dp)
+    call test%assert_close(MSE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 4.2183_sp, t_sp)
+    call test%assert_close(MSE(data%vec1, data%vec2, mask=data%maskvec), 4.2183_dp, t_dp)
+    call test%assert_close(MSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), 5.6920_sp, t_sp)
+    call test%assert_close(MSE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), 5.6920_dp, t_dp)
+    call test%assert_close(MSE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 1.0287_sp, t_sp)
+    call test%assert_close(MSE(data%arr1, data%arr2, mask=data%mask), 1.0287_dp, t_dp)
 
     ! Without mask
-    @assertEqual(MSE(real(vec1, sp), real(vec2, sp)), 12.1489_sp, tolerance = t_sp)
-    @assertEqual(MSE(vec1, vec2), 12.1489_dp, tolerance = t_dp)
-    @assertEqual(MSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), 8.1955_sp, tolerance = t_sp)
-    @assertEqual(MSE(arr1(:,:,1), arr2(:,:,4)), 8.1955_dp, tolerance = t_dp)
-    @assertEqual(MSE(real(arr1, sp), real(arr2, sp)), 1.0200_sp, tolerance = t_sp)
-    @assertEqual(MSE(arr1, arr2), 1.0200_dp, tolerance = t_dp)
+    call test%assert_close(MSE(real(data%vec1, sp), real(data%vec2, sp)), 12.1489_sp, t_sp)
+    call test%assert_close(MSE(data%vec1, data%vec2), 12.1489_dp, t_dp)
+    call test%assert_close(MSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), 8.1955_sp, t_sp)
+    call test%assert_close(MSE(data%arr1(:,:,1), data%arr2(:,:,4)), 8.1955_dp, t_dp)
+    call test%assert_close(MSE(real(data%arr1, sp), real(data%arr2, sp)), 1.0200_sp, t_sp)
+    call test%assert_close(MSE(data%arr1, data%arr2), 1.0200_dp, t_dp)
 
   end subroutine test_error_mse
 
   ! Test NSE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_nse()
+  !> \brief Check Nash–Sutcliffe efficiency across kinds and ranks.
+  subroutine test_error_nse(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(NSE(real(vec1, sp), real(vec2, sp), mask=maskvec), -2.3368_sp, tolerance = t_sp)
-    @assertEqual(NSE(vec1, vec2, mask=maskvec), -2.3368_dp, tolerance = t_dp)
-    @assertEqual(NSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), -3.5026_sp, tolerance = t_sp)
-    @assertEqual(NSE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), -3.5026_dp, tolerance = t_dp)
-    @assertEqual(NSE(real(arr1, sp), real(arr2, sp), mask=mask), 0.8164_sp, tolerance = t_sp)
-    @assertEqual(NSE(arr1, arr2, mask=mask), 0.8164_dp, tolerance = t_dp)
+    call test%assert_close(NSE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), -2.3368_sp, t_sp)
+    call test%assert_close(NSE(data%vec1, data%vec2, mask=data%maskvec), -2.3368_dp, t_dp)
+    call test%assert_close(NSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), -3.5026_sp, t_sp)
+    call test%assert_close(NSE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), -3.5026_dp, t_dp)
+    call test%assert_close(NSE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.8164_sp, t_sp)
+    call test%assert_close(NSE(data%arr1, data%arr2, mask=data%mask), 0.8164_dp, t_dp)
 
     ! Without mask
-    @assertEqual(NSE(real(vec1, sp), real(vec2, sp)), -0.6051_sp, tolerance = t_sp)
-    @assertEqual(NSE(vec1, vec2), -0.6051_dp, tolerance = t_dp)
-    @assertEqual(NSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), -0.0828_sp, tolerance = t_sp)
-    @assertEqual(NSE(arr1(:,:,1), arr2(:,:,4)), -0.0828_dp, tolerance = t_dp)
-    @assertEqual(NSE(real(arr1, sp), real(arr2, sp)), 0.8905_sp, tolerance = t_sp)
-    @assertEqual(NSE(arr1, arr2), 0.8905_dp, tolerance = t_dp)
+    call test%assert_close(NSE(real(data%vec1, sp), real(data%vec2, sp)), -0.6051_sp, t_sp)
+    call test%assert_close(NSE(data%vec1, data%vec2), -0.6051_dp, t_dp)
+    call test%assert_close(NSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), -0.0828_sp, t_sp)
+    call test%assert_close(NSE(data%arr1(:,:,1), data%arr2(:,:,4)), -0.0828_dp, t_dp)
+    call test%assert_close(NSE(real(data%arr1, sp), real(data%arr2, sp)), 0.8905_sp, t_sp)
+    call test%assert_close(NSE(data%arr1, data%arr2), 0.8905_dp, t_dp)
 
   end subroutine test_error_nse
 
   ! Test weighted NSE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_wnse()
+  !> \brief Check weighted Nash–Sutcliffe efficiency.
+  subroutine test_error_wnse(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(wNSE(real(vec1, sp), real(vec2, sp), mask=maskvec), -1.8952_sp, tolerance = t_sp)
-    @assertEqual(wNSE(vec1, vec2, mask=maskvec), -1.8952_dp, tolerance = t_dp)
-    @assertEqual(wNSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), -2.0760_sp, tolerance = t_sp)
-    @assertEqual(wNSE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), -2.0760_dp, tolerance = t_dp)
-    @assertEqual(wNSE(real(arr1, sp), real(arr2, sp), mask=mask), 0.7876_sp, tolerance = t_sp)
-    @assertEqual(wNSE(arr1, arr2, mask=mask), 0.7876_dp, tolerance = t_dp)
+    call test%assert_close(wNSE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), -1.8952_sp, t_sp)
+    call test%assert_close(wNSE(data%vec1, data%vec2, mask=data%maskvec), -1.8952_dp, t_dp)
+    call test%assert_close(wNSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), -2.0760_sp, t_sp)
+    call test%assert_close(wNSE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), -2.0760_dp, t_dp)
+    call test%assert_close(wNSE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.7876_sp, t_sp)
+    call test%assert_close(wNSE(data%arr1, data%arr2, mask=data%mask), 0.7876_dp, t_dp)
 
     ! Without mask
-    @assertEqual(wNSE(real(vec1, sp), real(vec2, sp)), -1.2210_sp, tolerance = t_sp)
-    @assertEqual(wNSE(vec1, vec2), -1.2210_dp, tolerance = t_dp)
-    @assertEqual(wNSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), -0.3059_sp, tolerance = t_sp)
-    @assertEqual(wNSE(arr1(:,:,1), arr2(:,:,4)), -0.3058_dp, tolerance = t_dp)
-    @assertEqual(wNSE(real(arr1, sp), real(arr2, sp)), 0.8919_sp, tolerance = t_sp)
-    @assertEqual(wNSE(arr1, arr2), 0.8919_dp, tolerance = t_dp)
+    call test%assert_close(wNSE(real(data%vec1, sp), real(data%vec2, sp)), -1.2210_sp, t_sp)
+    call test%assert_close(wNSE(data%vec1, data%vec2), -1.2210_dp, t_dp)
+    call test%assert_close(wNSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), -0.3059_sp, t_sp)
+    call test%assert_close(wNSE(data%arr1(:,:,1), data%arr2(:,:,4)), -0.3058_dp, t_dp)
+    call test%assert_close(wNSE(real(data%arr1, sp), real(data%arr2, sp)), 0.8919_sp, t_sp)
+    call test%assert_close(wNSE(data%arr1, data%arr2), 0.8919_dp, t_dp)
 
   end subroutine test_error_wnse
 
   ! Test SAE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_sae()
+  !> \brief Check the sum of absolute errors across kinds and ranks.
+  subroutine test_error_sae(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(SAE(real(vec1, sp), real(vec2, sp), mask=maskvec), 40.3063_sp, tolerance = t_sp)
-    @assertEqual(SAE(vec1, vec2, mask=maskvec), 40.3063_dp, tolerance = t_dp)
-    @assertEqual(SAE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), 52.8359_sp, tolerance = t_sp)
-    @assertEqual(SAE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), 52.8359_dp, tolerance = t_dp)
-    @assertEqual(SAE(real(arr1, sp), real(arr2, sp), mask=mask), 205.5999_sp, tolerance = t_sp)
-    @assertEqual(SAE(arr1, arr2, mask=mask), 205.6000_dp, tolerance = t_dp)
+    call test%assert_close(SAE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 40.3063_sp, t_sp)
+    call test%assert_close(SAE(data%vec1, data%vec2, mask=data%maskvec), 40.3063_dp, t_dp)
+    call test%assert_close(SAE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), 52.8359_sp, t_sp)
+    call test%assert_close(SAE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), 52.8359_dp, t_dp)
+    call test%assert_close(SAE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 205.5999_sp, t_sp)
+    call test%assert_close(SAE(data%arr1, data%arr2, mask=data%mask), 205.6000_dp, t_dp)
 
     ! Without mask
-    @assertEqual(SAE(real(vec1, sp), real(vec2, sp)), 152.0071_sp, tolerance = t_sp)
-    @assertEqual(SAE(vec1, vec2), 152.0070_dp, tolerance = t_dp)
-    @assertEqual(SAE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), 137.2392_sp, tolerance = t_sp)
-    @assertEqual(SAE(arr1(:,:,1), arr2(:,:,4)), 137.2392_dp, tolerance = t_dp)
-    @assertEqual(SAE(real(arr1, sp), real(arr2, sp)), 388.7999_sp, tolerance = t_sp)
-    @assertEqual(SAE(arr1, arr2), 388.8000_dp, tolerance = t_dp)
+    call test%assert_close(SAE(real(data%vec1, sp), real(data%vec2, sp)), 152.0071_sp, t_sp)
+    call test%assert_close(SAE(data%vec1, data%vec2), 152.0070_dp, t_dp)
+    call test%assert_close(SAE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), 137.2392_sp, t_sp)
+    call test%assert_close(SAE(data%arr1(:,:,1), data%arr2(:,:,4)), 137.2392_dp, t_dp)
+    call test%assert_close(SAE(real(data%arr1, sp), real(data%arr2, sp)), 388.7999_sp, t_sp)
+    call test%assert_close(SAE(data%arr1, data%arr2), 388.8000_dp, t_dp)
 
   end subroutine test_error_sae
 
   ! Test SSE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_sse()
+  !> \brief Check the sum of squared errors across kinds and ranks.
+  subroutine test_error_sse(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(SSE(real(vec1, sp), real(vec2, sp), mask=maskvec), 105.4575_sp, tolerance = t_sp)
-    @assertEqual(SSE(vec1, vec2, mask=maskvec), 105.4575_dp, tolerance = t_dp)
-    @assertEqual(SSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), 142.3003_sp, tolerance = t_sp)
-    @assertEqual(SSE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), 142.3003_dp, tolerance = t_dp)
-    @assertEqual(SSE(real(arr1, sp), real(arr2, sp), mask=mask), 232.4799_sp, tolerance = t_sp)
-    @assertEqual(SSE(arr1, arr2, mask=mask), 232.4800_dp, tolerance = t_dp)
+    call test%assert_close(SSE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 105.4575_sp, t_sp)
+    call test%assert_close(SSE(data%vec1, data%vec2, mask=data%maskvec), 105.4575_dp, t_dp)
+    call test%assert_close(SSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), 142.3003_sp, t_sp)
+    call test%assert_close(SSE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), 142.3003_dp, t_dp)
+    call test%assert_close(SSE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 232.4799_sp, t_sp)
+    call test%assert_close(SSE(data%arr1, data%arr2, mask=data%mask), 232.4800_dp, t_dp)
 
     ! Without mask
-    @assertEqual(SSE(real(vec1, sp), real(vec2, sp)), 656.0394_sp, tolerance = t_sp)
-    @assertEqual(SSE(vec1, vec2), 656.0395_dp, tolerance = t_dp)
-    @assertEqual(SSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), 442.5580_sp, tolerance = t_sp)
-    @assertEqual(SSE(arr1(:,:,1), arr2(:,:,4)), 442.5579_dp, tolerance = t_dp)
-    @assertEqual(SSE(real(arr1, sp), real(arr2, sp)), 440.6398_sp, tolerance = t_sp)
-    @assertEqual(SSE(arr1, arr2), 440.6400_dp, tolerance = t_dp)
+    call test%assert_close(SSE(real(data%vec1, sp), real(data%vec2, sp)), 656.0394_sp, t_sp)
+    call test%assert_close(SSE(data%vec1, data%vec2), 656.0395_dp, t_dp)
+    call test%assert_close(SSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), 442.5580_sp, t_sp)
+    call test%assert_close(SSE(data%arr1(:,:,1), data%arr2(:,:,4)), 442.5579_dp, t_dp)
+    call test%assert_close(SSE(real(data%arr1, sp), real(data%arr2, sp)), 440.6398_sp, t_sp)
+    call test%assert_close(SSE(data%arr1, data%arr2), 440.6400_dp, t_dp)
 
   end subroutine test_error_sse
 
   ! Test RMSE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_rmse()
+  !> \brief Check root mean squared error across kinds and ranks.
+  subroutine test_error_rmse(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(RMSE(real(vec1, sp), real(vec2, sp), mask=maskvec), 2.0538_sp, tolerance = t_sp)
-    @assertEqual(RMSE(vec1, vec2, mask=maskvec), 2.0538_dp, tolerance = t_dp)
-    @assertEqual(RMSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), 2.3858_sp, tolerance = t_sp)
-    @assertEqual(RMSE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), 2.3858_dp, tolerance = t_dp)
-    @assertEqual(RMSE(real(arr1, sp), real(arr2, sp), mask=mask), 1.0142_sp, tolerance = t_sp)
-    @assertEqual(RMSE(arr1, arr2, mask=mask), 1.0142_dp, tolerance = t_dp)
+    call test%assert_close(RMSE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), 2.0538_sp, t_sp)
+    call test%assert_close(RMSE(data%vec1, data%vec2, mask=data%maskvec), 2.0538_dp, t_dp)
+    call test%assert_close(RMSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), 2.3858_sp, t_sp)
+    call test%assert_close(RMSE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), 2.3858_dp, t_dp)
+    call test%assert_close(RMSE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 1.0142_sp, t_sp)
+    call test%assert_close(RMSE(data%arr1, data%arr2, mask=data%mask), 1.0142_dp, t_dp)
 
     ! Without mask
-    @assertEqual(RMSE(real(vec1, sp), real(vec2, sp)), 3.4855_sp, tolerance = t_sp)
-    @assertEqual(RMSE(vec1, vec2), 3.4855_dp, tolerance = t_dp)
-    @assertEqual(RMSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), 2.8628_sp, tolerance = t_sp)
-    @assertEqual(RMSE(arr1(:,:,1), arr2(:,:,4)), 2.8628_dp, tolerance = t_dp)
-    @assertEqual(RMSE(real(arr1, sp), real(arr2, sp)), 1.0100_sp, tolerance = t_sp)
-    @assertEqual(RMSE(arr1, arr2), 1.0100_dp, tolerance = t_dp)
+    call test%assert_close(RMSE(real(data%vec1, sp), real(data%vec2, sp)), 3.4855_sp, t_sp)
+    call test%assert_close(RMSE(data%vec1, data%vec2), 3.4855_dp, t_dp)
+    call test%assert_close(RMSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), 2.8628_sp, t_sp)
+    call test%assert_close(RMSE(data%arr1(:,:,1), data%arr2(:,:,4)), 2.8628_dp, t_dp)
+    call test%assert_close(RMSE(real(data%arr1, sp), real(data%arr2, sp)), 1.0100_sp, t_sp)
+    call test%assert_close(RMSE(data%arr1, data%arr2), 1.0100_dp, t_dp)
 
   end subroutine test_error_rmse
 
   ! Test LNNSE (order: sp-dp, 1D-2D-3D)
-  @test
-  subroutine test_error_lnnse()
+  !> \brief Check log-transformed Nash–Sutcliffe efficiency.
+  subroutine test_error_lnnse(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(LNNSE(real(vec1, sp), real(vec2, sp), mask=maskvec), -0.8993_sp, tolerance = t_sp)
-    @assertEqual(LNNSE(vec1, vec2, mask=maskvec), -0.8993_dp, tolerance = t_dp)
-    @assertEqual(LNNSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp), mask=mask(:,:,1)), -2.1656_sp, tolerance = t_sp)
-    @assertEqual(LNNSE(arr1(:,:,1), arr2(:,:,4), mask=mask(:,:,1)), -2.1656_dp, tolerance = t_dp)
-    @assertEqual(LNNSE(real(arr1, sp), real(arr2, sp), mask=mask), 0.8915_sp, tolerance = t_sp)
-    @assertEqual(LNNSE(arr1, arr2, mask=mask), 0.8915_dp, tolerance = t_dp)
+    call test%assert_close(LNNSE(real(data%vec1, sp), real(data%vec2, sp), mask=data%maskvec), -0.8993_sp, t_sp)
+    call test%assert_close(LNNSE(data%vec1, data%vec2, mask=data%maskvec), -0.8993_dp, t_dp)
+    call test%assert_close(LNNSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp), mask=data%mask(:,:,1)), -2.1656_sp, t_sp)
+    call test%assert_close(LNNSE(data%arr1(:,:,1), data%arr2(:,:,4), mask=data%mask(:,:,1)), -2.1656_dp, t_dp)
+    call test%assert_close(LNNSE(real(data%arr1, sp), real(data%arr2, sp), mask=data%mask), 0.8915_sp, t_sp)
+    call test%assert_close(LNNSE(data%arr1, data%arr2, mask=data%mask), 0.8915_dp, t_dp)
 
     ! Without mask
-    @assertEqual(LNNSE(real(vec1, sp), real(vec2, sp)), -0.4641_sp, tolerance = t_sp)
-    @assertEqual(LNNSE(vec1, vec2), -0.4641_dp, tolerance = t_dp)
-    @assertEqual(LNNSE(real(arr1(:,:,1), sp), real(arr2(:,:,4), sp)), -0.0335_sp, tolerance = t_sp)
-    @assertEqual(LNNSE(arr1(:,:,1), arr2(:,:,4)), -0.0335_dp, tolerance = t_dp)
-    @assertEqual(LNNSE(real(arr1, sp), real(arr2, sp)), 0.9164_sp, tolerance = t_sp)
-    @assertEqual(LNNSE(arr1, arr2), 0.9164_dp, tolerance = t_dp)
+    call test%assert_close(LNNSE(real(data%vec1, sp), real(data%vec2, sp)), -0.4641_sp, t_sp)
+    call test%assert_close(LNNSE(data%vec1, data%vec2), -0.4641_dp, t_dp)
+    call test%assert_close(LNNSE(real(data%arr1(:,:,1), sp), real(data%arr2(:,:,4), sp)), -0.0335_sp, t_sp)
+    call test%assert_close(LNNSE(data%arr1(:,:,1), data%arr2(:,:,4)), -0.0335_dp, t_dp)
+    call test%assert_close(LNNSE(real(data%arr1, sp), real(data%arr2, sp)), 0.9164_sp, t_sp)
+    call test%assert_close(LNNSE(data%arr1, data%arr2), 0.9164_dp, t_dp)
 
   end subroutine test_error_lnnse
 
   ! Test SPAEF (order: dp, 1D)
-  @test
-  subroutine test_error_spaef()
+  !> \brief Check spatial efficiency with and without a mask.
+  subroutine test_error_spaef(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
+
+    if (.not. load_fixture(test, data)) return
 
     ! With mask
-    @assertEqual(SPAEF(vec1, vec2, mask=maskvec), 0.1653_dp, tolerance = t_dp)
+    call test%assert_close(SPAEF(data%vec1, data%vec2, mask=data%maskvec), 0.1653_dp, t_dp)
 
     ! Without mask
-    @assertEqual(SPAEF(vec1, vec2), -0.1105_dp, tolerance = t_dp)
+    call test%assert_close(SPAEF(data%vec1, data%vec2), -0.1105_dp, t_dp)
 
   end subroutine test_error_spaef
 
   ! Test CA (order: dp, 2D)
-  @test
-  subroutine test_error_ca()
-
+  !> \brief Check categorical agreement with and without a mask.
+  subroutine test_error_ca(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(metric_fixture) :: data
     real(dp) :: res
 
-    res = CA(merge(1.0_dp, 0.0_dp, mod(int(arr1(:,:,1)), 2) == 1), merge(1.0_dp, 0.0_dp, mod(int(arr1(:,:,4)), 2) == 1), mask = mask(:,:,1) )
+    if (.not. load_fixture(test, data)) return
+
+    res = CA(merge(1.0_dp, 0.0_dp, mod(int(data%arr1(:,:,1)), 2) == 1), &
+      merge(1.0_dp, 0.0_dp, mod(int(data%arr1(:,:,4)), 2) == 1), mask = data%mask(:,:,1) )
     ! With mask
     ! converting values to 0 and 1 for classification accuracy use case
-    @assertEqual(res, 0.4800_dp, tolerance = t_dp)
+    call test%assert_close(res, 0.4800_dp, t_dp)
 
-    res = CA(merge(1.0_dp, 0.0_dp, mod(int(arr1(:,:,1)), 2) == 1), merge(1.0_dp, 0.0_dp, mod(int(arr1(:,:,4)), 2) == 1))
+    res = CA(merge(1.0_dp, 0.0_dp, mod(int(data%arr1(:,:,1)), 2) == 1), merge(1.0_dp, 0.0_dp, mod(int(data%arr1(:,:,4)), 2) == 1))
     ! Without mask
     ! converting values to 0 and 1 for classification accuracy use case
-    @assertEqual(res, 0.4630_dp, tolerance = t_dp)
+    call test%assert_close(res, 0.4630_dp, t_dp)
 
   end subroutine test_error_ca
 
-end module test_mo_errormeasures
+end program test_mo_errormeasures
