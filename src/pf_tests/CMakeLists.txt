@@ -12,6 +12,17 @@ endif()
 # copy files
 file ( COPY ./files DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
 
+function(add_forces_unittest source)
+  get_filename_component(testname "${source}" NAME_WE)
+  add_executable("${testname}" "${source}")
+  target_link_libraries("${testname}" PRIVATE ${LIB_NAME})
+  add_test(NAME "${testname}" COMMAND "${testname}")
+endfunction()
+
+add_forces_unittest(test_mo_eckhardt_filter.f90)
+add_forces_unittest(test_mo_standard_score.f90)
+add_forces_unittest(test_mo_temporal_aggregation.f90)
+
 add_executable(unittest_cases unittest_cases.f90)
 target_link_libraries(unittest_cases PRIVATE ${LIB_NAME})
 add_test(NAME test_mo_unittest

@@ -1,6 +1,6 @@
-module test_mo_standard_score
+program test_mo_standard_score
   
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind,           only: i4, sp, dp
   use mo_standard_score, only: standard_score, classified_standard_score
   use mo_message, only: error_message
@@ -11,11 +11,17 @@ module test_mo_standard_score
   integer(i4),  dimension(9)    :: classes    ! classes for classified_standard_score
   logical,      dimension(9)    :: masking    ! mask for excluding nodata values
 
+  type(test_suite) :: suite
+  call suite%run('single precision', test_sp_wo_mask)
+  call suite%run('double precision with mask', test_dp_w_mask)
+  call suite%finish()
+
 contains
 
   ! sp without mask
-  @test
-  subroutine test_sp_wo_mask()
+  !> \brief Check single-precision scores.
+  subroutine test_sp_wo_mask(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(sp),  dimension(9)     :: control         ! array with control values
     real(sp)                    :: t = 1.e-5_sp
@@ -27,22 +33,24 @@ contains
                     -1.22645_sp, -1.37562_sp, 0.11602_sp, 1.45849_sp/)
     masking = .true.
 
-    @assertEqual(standard_score(real(vec1(:),sp)              ), control, tolerance = t)
-    @assertEqual(standard_score(real(vec1(:),sp), mask=masking), control, tolerance = t)
+    call test%assert_close(standard_score(real(vec1(:),sp)              ), control, t, 'Standard score')
+    call test%assert_close(standard_score(real(vec1(:),sp), mask=masking), control, t, 'Standard score with full mask')
 
     ! classified_standard_score
     classes =(/3,2,3,2,2,3,1,1,3/)
     control(:) = (/-0.03295_sp, -0.97340_sp, 0.36240_sp, 1.02463_sp, -0.05123_sp,& 
                     -1.35075_sp, -0.70711_sp, 0.70711_sp, 1.02130_sp/)
 
-    @assertEqual(classified_standard_score(real(vec1(:),sp), classes), control, tolerance = t)
-    @assertEqual(classified_standard_score(real(vec1(:),sp), classes, mask=masking), control, tolerance = t)
+    call test%assert_close(classified_standard_score(real(vec1(:),sp), classes), control, t, 'Classified score')
+    call test%assert_close(classified_standard_score(real(vec1(:),sp), classes, mask=masking), control, &
+      t, 'Classified score with full mask')
   
   end subroutine test_sp_wo_mask
 
   ! dp with mask
-  @test
-  subroutine test_dp_w_mask()
+  !> \brief Check double-precision scores with and without a mask.
+  subroutine test_dp_w_mask(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(dp),  dimension(9)     :: control, control2  ! array with control values
     real(dp)                    :: t = 1.e-5_dp
@@ -54,17 +62,17 @@ contains
                     -1.22645_dp, -1.37562_dp, 0.11602_dp, 1.45849_dp/)
     control(:) = (/1.09170_dp, -0.54585_dp, 1.70578_dp, 2.11517_dp, 0.68231_dp,& 
                     -0.95524_dp, -1.15993_dp, 0.88701_dp, 2.72925_dp/)
-    @assertEqual(standard_score(     vec1(:)), control2, tolerance = t)
-    @assertEqual(standard_score(     vec1(:),  mask=masking), control, tolerance = t)
+    call test%assert_close(standard_score(     vec1(:)), control2, t, 'Standard score')
+    call test%assert_close(standard_score(     vec1(:),  mask=masking), control, t, 'Standard score with mask')
 
     ! classified_standard_score
     control2(:) = (/-0.03295_dp, -0.97340_dp, 0.36240_dp, 1.02463_dp, -0.05123_dp,&
                     -1.35075_dp, -0.70711_dp, 0.70711_dp, 1.02130_dp/)
     control(:) = (/0.70711_dp, -0.70711_dp, 0._dp, 0._dp, 0.70711_dp, -0.70711_dp,& 
                    -0.70711_dp, 0.70711_dp, 0._dp/)
-    @assertEqual(classified_standard_score(vec1, classes), control2, tolerance = t)
-    @assertEqual(classified_standard_score(vec1, classes, mask=masking), control, tolerance = t)
+    call test%assert_close(classified_standard_score(vec1, classes), control2, t, 'Classified score')
+    call test%assert_close(classified_standard_score(vec1, classes, mask=masking), control, t, 'Classified score with mask')
 
   end subroutine test_dp_w_mask
   
-end module test_mo_standard_score
+end program test_mo_standard_score

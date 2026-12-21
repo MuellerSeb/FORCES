@@ -224,10 +224,10 @@ requires different scientific behavior.
 
 ## Add regression coverage
 
-Place focused pFUnit suites in `src/pf_tests/`, using a name such as
-`test_mo_feature.pf`. CMake derives the CTest name from the filename and discovers
-suites through `FORCES_TEST_GLOB`; reconfigure when adding a suite. Extend the
-existing optional-feature exclusions when appropriate.
+Place suites in `src/pf_tests/` and register a standalone Fortran suite with
+`add_forces_unittest(test_mo_feature.f90)`. CMake derives the CTest name from
+the filename. The `FORCES_TEST_GLOB` setting selects pFUnit suites to configure.
+Reconfigure after adding a suite and apply any corresponding feature gates.
 
 Check meaningful behavior: supported kinds and ranks, boundary conditions,
 optional arguments, masks and ordering, nodata, repeated initialization, and
@@ -268,7 +268,7 @@ every local change.
 
 ## Testing with pFUnit
 
-With `FORCES_BUILD_TESTING=ON`, CMake registers the standalone `mo_unittest` self-test and looks for
+With `FORCES_BUILD_TESTING=ON`, CMake registers the standalone suites and looks for
 [pFUnit](https://github.com/Goddard-Fortran-Ecosystem/pFUnit) to build the pFUnit suites.
 Coverage builds require pFUnit and fail configuration if it is missing.
 

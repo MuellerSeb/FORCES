@@ -1,16 +1,21 @@
-module test_mo_temporal_aggregation
+program test_mo_temporal_aggregation
   
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind,   only: i4, dp
   use mo_temporal_aggregation, only: day2mon_average, hour2day_average
   
   implicit none
 
-  
+  type(test_suite) :: suite
+  call suite%run('day2mon_average', test_day2mon_average)
+  call suite%run('hour2day_average', test_hour2day_average)
+  call suite%finish()
+
 contains
 
-  @test
-  subroutine test_day2mon_average()
+  !> \brief Check monthly means for common and leap years.
+  subroutine test_day2mon_average(test)
+  type(test_case), intent(inout) :: test !< Assertion result for this case.
   
   real(dp), dimension(365)            :: daily_data
   real(dp), dimension(366)            :: daily_data_leap
@@ -36,7 +41,9 @@ contains
 
   call day2mon_average(daily_data, year_start, month_start, day_start, monthly_ave_calc)
   
-  @assertEqual(monthly_ave_calc, monthly_ave_exp, tolerance = t)
+  call test%assert_true(allocated(monthly_ave_calc), 'Common-year monthly means were allocated')
+  if (.not. allocated(monthly_ave_calc)) return
+  call test%assert_close(monthly_ave_calc, monthly_ave_exp, t, 'Common-year monthly means')
 
   deallocate(monthly_ave_calc)
 
@@ -55,14 +62,17 @@ contains
 
   call day2mon_average(daily_data_leap, year_start, month_start, day_start, monthly_ave_calc)
   
-  @assertEqual(monthly_ave_calc, monthly_ave_exp, tolerance = t)
+  call test%assert_true(allocated(monthly_ave_calc), 'Leap-year monthly means were allocated')
+  if (.not. allocated(monthly_ave_calc)) return
+  call test%assert_close(monthly_ave_calc, monthly_ave_exp, t, 'Leap-year monthly means')
   
   deallocate(monthly_ave_calc)
 
   end subroutine test_day2mon_average
 
-  @test
-  subroutine test_hour2day_average()
+  !> \brief Check daily means for ten days of hourly data.
+  subroutine test_hour2day_average(test)
+  type(test_case), intent(inout) :: test !< Assertion result for this case.
   
   real(dp), dimension(240)            :: hourly_data
   real(dp), dimension(:), allocatable :: daily_ave_calc
@@ -88,10 +98,12 @@ contains
 
   call hour2day_average(hourly_data, year_start, month_start, day_start, hour_start, daily_ave_calc)
   
-  @assertEqual(daily_ave_calc, daily_ave_exp, tolerance = t)
+  call test%assert_true(allocated(daily_ave_calc), 'Daily means from hourly data were allocated')
+  if (.not. allocated(daily_ave_calc)) return
+  call test%assert_close(daily_ave_calc, daily_ave_exp, t, 'Daily means from hourly data')
 
   deallocate(daily_ave_calc)
 
   end subroutine test_hour2day_average
   
-end module test_mo_temporal_aggregation
+end program test_mo_temporal_aggregation

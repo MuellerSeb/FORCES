@@ -1,20 +1,21 @@
-module test_mo_eckhardt_filter
-  use funit
+program test_mo_eckhardt_filter
+  use mo_unittest, only: test_case, test_suite
   use mo_eckhardt_filter, only: eckhardt_filter, fit_alpha, BFI
   use mo_io, only: loadtxt
   use mo_kind, only : dp
 
   implicit none
 
-  private
-
-  public :: test_fit
-  public :: test_fit_mask
+  type(test_suite) :: suite
+  call suite%run('fit', test_fit)
+  call suite%run('fit with mask', test_fit_mask)
+  call suite%finish()
 
 contains
 
-  @test
-  subroutine test_fit()
+  !> \brief Check the filter fit.
+  subroutine test_fit(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     real(dp), allocatable :: dat(:,:), baseflow(:)
     real(dp) :: alpha_out, BFI_out
 
@@ -24,13 +25,14 @@ contains
     baseflow = eckhardt_filter(alpha_out, dat(:,1))
     BFI_out = BFI(baseflow, dat(:,1))
 
-    @assertEqual(0.99718_dp, alpha_out, tolerance=0.0001, message='Check alpha')
-    @assertEqual(0.40635_dp, BFI_out, tolerance=0.0001, message='Check BFI')
+    call test%assert_close(alpha_out, 0.99718_dp, real(0.0001, dp), 'Check alpha')
+    call test%assert_close(BFI_out, 0.40635_dp, real(0.0001, dp), 'Check BFI')
 
   end subroutine test_fit
 
-  @test
-  subroutine test_fit_mask()
+  !> \brief Check the fit with the ten-year mask.
+  subroutine test_fit_mask(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     real(dp), allocatable :: dat(:,:), baseflow(:)
     logical, allocatable :: mask(:)
     real(dp) :: alpha_out, BFI_out
@@ -44,9 +46,9 @@ contains
     baseflow = eckhardt_filter(alpha_out, dat(:,1), mask=mask)
     BFI_out = BFI(baseflow, dat(:,1), mask=mask)
 
-    @assertEqual(0.99634_dp, alpha_out, tolerance=0.0001, message='Check alpha')
-    @assertEqual(0.43507_dp, BFI_out, tolerance=0.0001, message='Check BFI')
+    call test%assert_close(alpha_out, 0.99634_dp, real(0.0001, dp), 'Check alpha')
+    call test%assert_close(BFI_out, 0.43507_dp, real(0.0001, dp), 'Check BFI')
 
   end subroutine test_fit_mask
 
-end module test_mo_eckhardt_filter
+end program test_mo_eckhardt_filter
