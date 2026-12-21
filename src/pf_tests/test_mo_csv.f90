@@ -181,8 +181,8 @@ contains
     call put_bytes('csv-dialect.csv', input)
     call table%read('csv-dialect.csv', header=.false., dialect=dialect)
     call test%assert_equal(table%nrows(), 1_i4)
-    call test%assert_equal(table%ncols(), 3_i4)
-    if (table%nrows() /= 1_i4 .or. table%ncols() /= 3_i4) return
+    call test%assert_equal(table%ncols(), 2_i4, 'quoted tab stays within the second field')
+    if (test%failed()) return
     text = table%data(1, 2)%str()
     call test%assert_equal(text, "field" // tab // "with 'quotes'")
     call table%write('csv-dialect-out.csv', dialect=dialect)
