@@ -36,9 +36,9 @@ program netcdf_nearest_regridder
     description='Nearest-neighbor regridder for NetCDF grids.', &
     add_version_option=.true., version='1.0')
   call parser%add_option( &
-    'infile', 'i', has_value=.true., default='./src/pf_tests/files/elevation.nc', help='Input netcdf file.')
+    'infile', 'i', has_value=.true., default='./tests/files/elevation.nc', help='Input netcdf file.')
   call parser%add_option( &
-    'gridfile', 'g', has_value=.true., default='./src/pf_tests/files/latlon_grid.nc', &
+    'gridfile', 'g', has_value=.true., default='./tests/files/latlon_grid.nc', &
     help='Target grid netcdf file.')
   call parser%add_option( &
     'outfile', 'o', has_value=.true., default='output_nearest.nc', help='Output netcdf file.')

@@ -140,7 +140,7 @@ The [README](README.md) provides the quick start.
 
 ## Validation
 
-- Add focused pFUnit regressions under `src/pf_tests/` for new public behavior.
+- Add focused pFUnit regressions under `tests/` for new public behavior.
   Suite names follow the `.pf` filename; `FORCES_TEST_GLOB` selects configured
   suites, while `ctest -R` selects tests to execute.
 - Keep every pFUnit `@assert...` on one physical source line. Test boundary cases,

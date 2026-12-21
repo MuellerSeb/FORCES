@@ -7,7 +7,7 @@
 
 !> \brief   Points nearest-neighbor regridding example.
 !> \details This program reads SCC gauge coordinates from
-!!          `src/pf_tests/files/scc_gauges.nc`, builds a small regular cartesian grid
+!!          `tests/files/scc_gauges.nc`, builds a small regular cartesian grid
 !!          covering those gauges, and writes the nearest gauge ID for every
 !!          grid cell to `scc_closest_gauge_grid.nc`.
 !> \authors Sebastian Mueller
@@ -34,7 +34,7 @@ program points_nearest_example
   integer(i4), parameter :: res = 10_i4
 
   allocate(input_vars(0))
-  call inp%init("src/pf_tests/files/scc_gauges.nc", vars=input_vars, points=gauges, points_init_var="station")
+  call inp%init("tests/files/scc_gauges.nc", vars=input_vars, points=gauges, points_init_var="station")
   call inp%get_ids(gauge_ids)
   call inp%close()
 

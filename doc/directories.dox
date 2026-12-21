@@ -175,7 +175,7 @@ PDF styles, figures, release history, and Read the Docs build support.
 - \ref 05_points/04_points_timeseries_resample.f90 "04_points_timeseries_resample.f90" resamples daily interval means
   to hourly values and writes the resulting point time series.
 
-These examples read gauge coordinates from \c src/pf_tests/files/scc_gauges.nc
+These examples read gauge coordinates from \c tests/files/scc_gauges.nc
 and require NetCDF support.
 <!-- [example-points] -->
 */

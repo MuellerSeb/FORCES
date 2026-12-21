@@ -21,7 +21,7 @@ target; `FORCES_EXE` optionally builds a selected program as `main`.
 | `src/*.fypp`, `src/common.fypp` | Authoritative templates and shared kind/rank definitions for generated modules. |
 | `src/*_c.c`, `src/mo_os_backend.c` | C interoperability and platform backends. |
 | `include/logging.h` | Application logging macros used with `mo_logging`. |
-| `src/pf_tests/`, `src/pf_tests/files/` | pFUnit suites and input fixtures. |
+| `tests/`, `tests/files/` | pFUnit suites and input fixtures. |
 | `examples/` | Standalone programs combining the library's APIs. |
 | `doc/` | Doxygen pages, topics, directory descriptions, theme, and HTML/PDF build support. |
 
@@ -224,7 +224,7 @@ requires different scientific behavior.
 
 ## Add regression coverage
 
-Place suites in `src/pf_tests/` and register a standalone Fortran suite with
+Place suites in `tests/` and register a standalone Fortran suite with
 `add_forces_unittest(test_mo_feature.f90)`. CMake derives the CTest name from
 the filename. The `FORCES_TEST_GLOB` setting selects pFUnit suites to configure.
 Reconfigure after adding a suite and apply any corresponding feature gates.

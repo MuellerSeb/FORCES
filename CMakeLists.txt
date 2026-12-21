@@ -106,7 +106,7 @@ target_compile_definitions(${LIB_NAME} PRIVATE
 # prepare testing
 if(FORCES_TESTING_ENABLED)
   message(STATUS "FORCES: build tests")
-  add_subdirectory(./src/pf_tests)
+  add_subdirectory(tests)
   # prepare coverage
   if(CMAKE_Fortran_COMPILER_ID MATCHES "GNU" AND FORCES_WITH_COVERAGE)
     include(${FORCES_CMAKE_MODULE_PATH}/CodeCoverage.cmake)
@@ -116,7 +116,7 @@ if(FORCES_TESTING_ENABLED)
       EXECUTABLE ctest
       EXECUTABLE_ARGS --output-on-failure
       DEPENDENCIES ${LIB_NAME}
-      EXCLUDE "src/pf_tests/*" "${CMAKE_CURRENT_BINARY_DIR}/*"
+      EXCLUDE "tests/*" "${CMAKE_CURRENT_BINARY_DIR}/*"
       # Exclusions may match nothing (pFUnit sources are not instrumented).
       # LCOV_ARGS also reach reset/merge/filter commands, so omit capture-only flags.
       # GNU Fortran can map distinct functions to overlapping source lines.

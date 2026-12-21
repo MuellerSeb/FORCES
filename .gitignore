@@ -13,6 +13,7 @@ forces_env/
 info
 *.bak
 *.nc
+!/tests/files/*.nc
 
 # VSCode
 .vscode/

@@ -219,7 +219,7 @@ MODULE mo_anneal
   !!        temp = GetTemperature(para, cost_dp, acc_goal, prange)
   !!        \endcode
   !!
-  !!        See also test folder for a detailed example, "pf_tests/test_mo_anneal".
+  !!        See also test folder for a detailed example, "tests/test_mo_anneal".
   !!
   !!        \b Literature
   !!        1. Walid Ben-Ameur.

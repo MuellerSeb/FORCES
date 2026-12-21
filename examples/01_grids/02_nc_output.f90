@@ -39,8 +39,8 @@ program netcdf_output
   delta = time_units_delta(write_step, center_timestamp)
 
   ! initialize grid from DEM ascii file
-  call grid%from_ascii_file("./src/pf_tests/files/dem.asc")
-  call grid%read_data("./src/pf_tests/files/dem.asc", dem)
+  call grid%from_ascii_file("./tests/files/dem.asc")
+  call grid%read_data("./tests/files/dem.asc", dem)
   height = grid%pack(dem)
 
   ! extend vars array with variables to add

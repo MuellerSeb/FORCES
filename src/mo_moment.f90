@@ -61,7 +61,7 @@ MODULE mo_moment
   !!        vec = (/ 1., 2, 3., -999., 5., 6. /)
   !!        m   = absdev(vec, mask=(vec >= 0.))
   !!
-  !!    See also example in pf_tests directory.
+  !!    See also example in tests directory.
 
 
   !>    \param[in]  dat               1D-array with input numbers.
@@ -99,7 +99,7 @@ MODULE mo_moment
   !!        m   = average(vec, mask=(vec >= 0.))
   !!        --> m = 3.4
   !!
-  !!    See also example in pf_tests directory.
+  !!    See also example in tests directory.
 
   !>    \param[in]  dat         1D-array with input numbers
 
@@ -141,7 +141,7 @@ MODULE mo_moment
   !!        m   = central_moment(vec, 2, mask=(vec >= 0.))
   !!        --> m = 2.91666
   !!
-  !!    See also example in pf_tests directory.
+  !!    See also example in tests directory.
   !!
   !>    \b Literature
   !!    1.  LH Benedict & RD Gould, _Towards better uncertainty estimates for turbulence statistics_.
@@ -181,7 +181,7 @@ MODULE mo_moment
   !!        m   = central_moment(vec, 2, mask=(vec >= 0.))
   !!        em  = central_moment_var(vec, 2, mask=(vec >= 0.))
   !!
-  !!    See also example in pf_tests directory.
+  !!    See also example in tests directory.
   !!
   !!    \b Literature
   !!    1.  LH Benedict & RD Gould, _Towards better uncertainty estimates for turbulence statistics_,
@@ -220,7 +220,7 @@ MODULE mo_moment
   !!        vec2 = (/ 1.3, 2.7, 3.9, 5.1, 6., 8. /)
   !!        m   = correlation(vec1, vec2, mask=((vec1 >= 0.) .and. (vec2 >= 0.)))
   !!
-  !!    See also example in pf_tests directory.
+  !!    See also example in tests directory.
 
   !>    \param[in]  x           First 1D-array with input numbers.
   !>    \param[in]  y           Second 1D-array with input numbers.

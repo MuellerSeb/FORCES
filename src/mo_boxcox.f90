@@ -46,7 +46,7 @@ MODULE mo_boxcox
   !!          out = boxcox(x, lmbda, mask=mask)
   !!         \endcode
   !!
-  !!         See also test folder for a detailed example, "pf_tests/test_mo_boxcox".
+  !!         See also test folder for a detailed example, "tests/test_mo_boxcox".
 
 
   !>        \param[in]  "real(sp/dp) :: x"           Scalar/1D-array with input numbers (`>0.`)
@@ -89,7 +89,7 @@ MODULE mo_boxcox
   !!         out = invboxcox(x, lmbda, mask=mask)
   !!         \endcode
   !!
-  !!         See also test folder for a detailed example, "pf_tests/test_mo_boxcox".
+  !!         See also test folder for a detailed example, "tests/test_mo_boxcox".
 
   !>        \param[in]  "real(sp/dp) :: y"              Scalar/1D-array with input numbers (`>0.`)
   !>        \param[in]  "real(sp/dp) :: lmbda"          Exponent power of Box-Cox transform (`>= 0.`)

@@ -34,7 +34,7 @@ program points_timeseries_resample_example
   integer(i4) :: t
 
   allocate(input_vars(0))
-  call inp%init("src/pf_tests/files/scc_gauges.nc", vars=input_vars, points=gauges, points_init_var="station")
+  call inp%init("tests/files/scc_gauges.nc", vars=input_vars, points=gauges, points_init_var="station")
   call inp%get_ids(station_ids)
   call inp%close()
 

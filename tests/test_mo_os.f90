@@ -55,14 +55,14 @@ contains
     logical :: r1, r3, r4, r5, r6
 
     call check_path_isfile('./files/empty.txt', answer=r1)
-    call check_path_isfile('../pf_tests', verbose=.false., answer=r3)
-    call check_path_isfile('../pf_tests/', verbose=.false., answer=r4)
+    call check_path_isfile('../tests', verbose=.false., answer=r3)
+    call check_path_isfile('../tests/', verbose=.false., answer=r4)
     call check_path_isfile('../files/.', verbose=.false., answer=r5)
     call check_path_isfile('./empty.txt', verbose=.false., answer=r6)
 
     call test%assert_true(r1, './files/empty.txt')
-    call test%assert_false(r3, '../pf_tests')
-    call test%assert_false(r4, '../pf_tests/')
+    call test%assert_false(r3, '../tests')
+    call test%assert_false(r4, '../tests/')
     call test%assert_false(r5, '../files/.')
     call test%assert_false(r6, './empty.txt')
 
@@ -79,14 +79,14 @@ contains
     call check_path_isdir('./files', answer=r3)
     call check_path_isdir('../../README', verbose=.false., answer=r4)
     call check_path_isdir('./files/empty.txt', verbose=.false., answer=r5)
-    call check_path_isdir('./pf_tests', verbose=.false., answer=r6)
+    call check_path_isdir('./tests', verbose=.false., answer=r6)
 
     call test%assert_true(r1, './files/.')
     call test%assert_true(r2, './files/')
     call test%assert_true(r3, './files')
     call test%assert_false(r4, '../../README')
     call test%assert_false(r5, './files/empty.txt')
-    call test%assert_false(r6, './pf_tests')
+    call test%assert_false(r6, './tests')
 
   end subroutine test_isdir
 
