@@ -19,6 +19,7 @@ function(add_forces_unittest source)
   add_test(NAME "${testname}" COMMAND "${testname}")
 endfunction()
 
+add_forces_unittest(test_mo_append.f90)
 add_forces_unittest(test_mo_boxcox.f90)
 add_forces_unittest(test_mo_cli.f90)
 add_forces_unittest(test_mo_corr.f90)
