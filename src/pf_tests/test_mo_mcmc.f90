@@ -1,43 +1,34 @@
-module test_mo_mcmc
+program test_mo_mcmc
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind,       only: dp,i4, i8
   use mo_likelihood, only: setmeas, loglikelihood_dp, loglikelihood_stddev_dp, model_dp
   use mo_mcmc,       only: mcmc, mcmc_stddev
   use mo_moment,     only: mean, stddev
   use mo_optimizee, only: eval_optimizee
-  use mo_opt_eval_utils, only: eval_interface, objective_interface
-  use mo_message, only: error_message
 
   implicit none
 
   character(len=*), parameter :: sampler_restart = 'mcmc_sampler.restart'
 
-  ! for running mcmc
-  procedure(eval_interface), pointer :: eval_func
-  procedure(objective_interface), pointer :: likelihood
-  type(eval_optimizee) :: objective
-
-  real(dp)                              :: p
-  real(dp)                              :: likeli_new
-  real(dp)                              :: stddev_new
-  real(dp), dimension(3)                :: parabest
-  real(dp), dimension(3,2)              :: rangePar
-  logical,  dimension(3)                :: maskpara
-  real(dp), dimension(:,:), allocatable :: burnin_paras
-  real(dp), dimension(:,:), allocatable :: mcmc_paras
-  integer(i8)                           :: seed
-  ! for result handling
-  integer(i4)                           :: samples
+  type(test_suite) :: suite
+  call suite%run('mcmc_and_restart', test_mcmc)
+  call suite%run('mcmc_stepsize_writes_restart', test_mcmc_stepsize_writes_restart)
+  call suite%run('mcmc_stddev', test_mcmc_stddev)
+  call suite%finish()
 
 contains
 
   ! Test MCMC full run
-  @test
-  subroutine test_mcmc()
+  !> \brief Check posterior dispersion before and after restoring the sampler.
+  subroutine test_mcmc(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
-    real(dp)     :: t = 1.e-7_dp
-    integer(i4)  :: i
+    type(eval_optimizee) :: objective
+    real(dp) :: p, parabest(3), rangePar(3,2)
+    real(dp), allocatable :: mcmc_paras(:,:), burnin_paras(:,:)
+    logical :: exists, maskpara(3)
+    integer(i8) :: seed
 
     ! loading the data points observed
     call setmeas()
@@ -75,42 +66,11 @@ contains
         ParaSelectMode_in=2_i4, restart=.false., restart_file=sampler_restart, &
         seed_in=seed, loglike_in=.true., maskpara_in=maskpara, printflag_in=.true.)
 
-    write(*,*)''
-    write(*,*) '--------------------------------------------------'
-    write(*,*) 'Results '
-    write(*,*) '--------------------------------------------------'
-    write(*,*) ''
-    write(*,*) 'Number of parameter sets sampled'
-    ! number of samples per chain x number of chains
-    samples = size(mcmc_paras,1)
-    write(*,*) samples
+    call check_dispersion(test, mcmc_paras, "fresh run")
 
-    write(*,*) ''
-    write(*,*) 'Mean parameter value +/- standard deviation'
-    do i=1,size(parabest)
-      if (maskpara(i)) then
-          write(*,*) 'para #',i, ' = ',mean(mcmc_paras(:,i)), '+/-',stddev(mcmc_paras(:,i))
-      end if
-    end do
-
-    ! Does it run properly?
-    ! para # 1  =    0.9999663615259560 +/-   6.9728944572497402E-05
-    ! para # 2  =    2.0050302503170925 +/-   7.3059605334823089E-03
-    ! para # 3  =    2.8437237349653888 +/-   0.1592791307295330
-    write(*,*) ''
-    write(*,*) '-----------------------------------'
-    @assertEqual(stddev(mcmc_paras(:,1)), 6.9728944572497402E-05_dp, tolerance = t)
-    @assertEqual(stddev(mcmc_paras(:,2)), 7.3059605334823089E-03_dp, tolerance = t)
-    @assertEqual(stddev(mcmc_paras(:,3)), 0.1592791307295330_dp, tolerance = t)
-
-  end subroutine test_mcmc
-
-  ! Test MCMC with restart
-  @test
-  subroutine test_mcmc_restart()
-
-    real(dp)     :: t = 1.e-7_dp
-    integer(i4)  :: i
+    inquire(file=sampler_restart, exist=exists)
+    call test%assert_true(exists, "sampler checkpoint written")
+    if (.not. exists) return
 
     write(*,*) ''
     write(*,*) '---------------------------------------------------------------------------------------------'
@@ -125,39 +85,14 @@ contains
         ParaSelectMode_in=2_i4, restart=.true., restart_file=sampler_restart, &
         seed_in=seed, loglike_in=.true., maskpara_in=maskpara, printflag_in=.true.)
 
-    write(*,*)''
-    write(*,*) '--------------------------------------------------'
-    write(*,*) 'Results '
-    write(*,*) '--------------------------------------------------'
-    write(*,*) ''
-    write(*,*) 'Number of parameter sets sampled'
-    ! number of samples per chain x number of chains
-    samples = size(mcmc_paras,1)
-    write(*,*) samples
-
-    write(*,*) ''
-    write(*,*) 'Mean parameter value +/- standard deviation'
-    do i=1,size(parabest)
-      if (maskpara(i)) then
-          write(*,*) 'para #',i, ' = ',mean(mcmc_paras(:,i)), '+/-',stddev(mcmc_paras(:,i))
-      end if
-    end do
-
-    ! Does it run properly?
-    ! para # 1  =    0.9999663615259560 +/-   6.9728944572497402E-05
-    ! para # 2  =    2.0050302503170925 +/-   7.3059605334823089E-03
-    ! para # 3  =    2.8437237349653888 +/-   0.1592791307295330
-    write(*,*) ''
-    write(*,*) '-----------------------------------'
-    @assertEqual(stddev(mcmc_paras(:,1)), 6.9728944572497402E-05_dp, tolerance = t)
-    @assertEqual(stddev(mcmc_paras(:,2)), 7.3059605334823089E-03_dp, tolerance = t)
-    @assertEqual(stddev(mcmc_paras(:,3)), 0.1592791307295330_dp, tolerance = t)
+    call check_dispersion(test, mcmc_paras, "restarted run")
     call cleanup_file(sampler_restart)
 
-  end subroutine test_mcmc_restart
+  end subroutine test_mcmc
 
-  @test
-  subroutine test_mcmc_stepsize_writes_restart()
+  !> \brief Write and read a restart file with explicitly supplied step sizes.
+  subroutine test_mcmc_stepsize_writes_restart(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     character(len=*), parameter :: stepsize_restart = 'mcmc_stepsize.restart'
     type(eval_optimizee) :: local_objective
@@ -182,26 +117,35 @@ contains
         seed_in=62001519_i8, loglike_in=.true., iter_mcmc_in=100_i4, chains_in=2_i4, &
         stepsize_in=stepsize)
 
-    @assertTrue(allocated(local_mcmc_paras))
-    @assertTrue(size(local_mcmc_paras, 1) > 0)
+    call test%assert_true(allocated(local_mcmc_paras))
+    if (allocated(local_mcmc_paras)) call test%assert_true(size(local_mcmc_paras, 1) > 0)
     inquire(file=stepsize_restart, exist=exists)
-    @assertTrue(exists)
+    call test%assert_true(exists, "step-size checkpoint written")
+    if (.not. exists) return
 
     call mcmc(local_objective, para, range_par, local_mcmc_paras, local_burnin_paras, &
         restart=.true., restart_file=stepsize_restart, &
         seed_in=62001519_i8, loglike_in=.true., iter_mcmc_in=100_i4, chains_in=2_i4, &
         stepsize_in=stepsize)
 
-    @assertTrue(allocated(local_mcmc_paras))
-    @assertTrue(size(local_mcmc_paras, 1) > 0)
+    call test%assert_true(allocated(local_mcmc_paras))
+    if (allocated(local_mcmc_paras)) call test%assert_true(size(local_mcmc_paras, 1) > 0)
 
     call cleanup_file(stepsize_restart)
 
   end subroutine test_mcmc_stepsize_writes_restart
 
   ! Test MCMC with stddev new
-  @test
-  subroutine test_mcmc_stddev()
+  !> \brief Compare posterior moments against the reference sampler.
+  subroutine test_mcmc_stddev(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    type(eval_optimizee) :: objective
+    real(dp) :: p, likeli_new, stddev_new, parabest(3), rangePar(3,2)
+    real(dp), allocatable :: mcmc_paras(:,:), burnin_paras(:,:)
+    logical :: maskpara(3)
+    integer(i8) :: seed
+    integer(i4) :: samples
 
     ! Reference posterior moments from the pre-migration sampler on this fixture.
     real(dp), parameter :: reference_mean(3) = [0.9999781778559107_dp, 2.0038078713380076_dp, 2.8654065450088502_dp]
@@ -247,6 +191,8 @@ contains
         ParaSelectMode_in=2_i4, &
         seed_in=seed, loglike_in=.true., maskpara_in=maskpara, printflag_in=.true.)
 
+    if (.not. have_samples(test, mcmc_paras, "estimated deviations")) return
+
     write(*,*)''
     write(*,*) '--------------------------------------------------'
     write(*,*) 'Results '
@@ -268,15 +214,43 @@ contains
     write(*,*) ''
     write(*,*) '-----------------------------------'
     do i = 1, size(reference_mean)
-      @assertEqual(reference_mean(i), mean(mcmc_paras(:,i)), tolerance=mean_tolerance_in_stddev * reference_stddev(i))
-      @assertEqual(reference_stddev(i), stddev(mcmc_paras(:,i)), tolerance=relative_stddev_tolerance * reference_stddev(i))
+      call test%assert_close(mean(mcmc_paras(:,i)), reference_mean(i), mean_tolerance_in_stddev * reference_stddev(i))
+      call test%assert_close(stddev(mcmc_paras(:,i)), reference_stddev(i), relative_stddev_tolerance * reference_stddev(i))
     end do
 
-    !clean up
-    deallocate(mcmc_paras)
-    deallocate(burnin_paras)
-
   end subroutine test_mcmc_stddev
+
+  !> \brief Compare the three sampled parameter deviations to the reference.
+  subroutine check_dispersion(test, chain, phase)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp), allocatable, intent(in) :: chain(:,:) !< Sampled parameters.
+    character(*), intent(in) :: phase !< Label for the fresh or restarted run.
+    real(dp), parameter :: t = 1.e-7_dp
+    integer(i4) :: i
+
+    if (.not. have_samples(test, chain, phase)) return
+    write(*,*) phase, ': samples = ', size(chain, 1)
+    do i=1,size(chain, 2)
+      write(*,*) 'para #',i, ' = ',mean(chain(:,i)), '+/-',stddev(chain(:,i))
+    end do
+    call test%assert_close(stddev(chain(:,1)), 6.9728944572497402E-05_dp, t, phase // ", parameter 1")
+    call test%assert_close(stddev(chain(:,2)), 7.3059605334823089E-03_dp, t, phase // ", parameter 2")
+    call test%assert_close(stddev(chain(:,3)), 0.1592791307295330_dp, t, phase // ", parameter 3")
+  end subroutine check_dispersion
+
+  !> \brief Check that the sampler returned values for all three parameters.
+  logical function have_samples(test, chain, phase) result(valid)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp), allocatable, intent(in) :: chain(:,:) !< Sampled parameters.
+    character(*), intent(in) :: phase !< Label for the run being checked.
+
+    valid = allocated(chain)
+    call test%assert_true(valid, phase // ": samples allocated")
+    if (.not. valid) return
+    call test%assert_equal(size(chain, 2), 3, phase // ": parameter count")
+    call test%assert_true(size(chain, 1) > 1, phase // ": enough samples for a deviation")
+    valid = size(chain, 2) == 3 .and. size(chain, 1) > 1
+  end function have_samples
 
   subroutine cleanup_file(filename)
 
@@ -292,4 +266,4 @@ contains
 
   end subroutine cleanup_file
 
-end module test_mo_mcmc
+end program test_mo_mcmc
