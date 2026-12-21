@@ -1,31 +1,46 @@
-module test_mo_message
-  use funit
+program test_mo_message
+  use mo_unittest, only: test_case, test_suite
   use mo_message, only: message, warn_message, error_message, def_log_scope, use_log, &
     show_msg, show_warn, show_err, unit_warn, unit_err
   use mo_logging, only: log_unit, log_unit_error, log_level, LOG_INFO, log_set_config
-  use logging_test_support, only: save_message_config, restore_message_config
+  use logging_test_support, only: save_message_config, restore_message_config, &
+    initialize_logging_tests, finalize_logging_tests
   implicit none
-  private
-  public :: setup
-  public :: teardown
-  public :: test_plain_scope_and_advancement
-  public :: test_concatenation_and_visibility
-  public :: test_plain_warning_and_error_visibility
-  public :: test_logging_routing_and_visibility
-  public :: test_long_plain_scope_and_absent_allocatables
+
+  type(test_suite) :: suite
+  call initialize_logging_tests()
+  call setup()
+  call suite%run('plain_scope_and_advancement', test_plain_scope_and_advancement)
+  call teardown()
+  call setup()
+  call suite%run('concatenation_and_visibility', test_concatenation_and_visibility)
+  call teardown()
+  call setup()
+  call suite%run('plain_warning_and_error_visibility', test_plain_warning_and_error_visibility)
+  call teardown()
+  call setup()
+  call suite%run('long_plain_scope_and_absent_allocatables', test_long_plain_scope_and_absent_allocatables)
+  call teardown()
+  call setup()
+  call suite%run('logging_routing_and_visibility', test_logging_routing_and_visibility)
+  call teardown()
+  call finalize_logging_tests()
+  call suite%finish()
+
 contains
-  @before
+  !> \brief Save message settings before a test case.
   subroutine setup()
     call save_message_config()
   end subroutine setup
 
-  @after
+  !> \brief Restore message settings after a test case.
   subroutine teardown()
     call restore_message_config()
   end subroutine teardown
 
-  @test
-  subroutine test_plain_scope_and_advancement()
+  !> \brief Check scope prefixes and advancing writes.
+  subroutine test_plain_scope_and_advancement(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer :: unit
     character(len=256) :: line
     open(newunit=unit, status='scratch', action='readwrite')
@@ -39,22 +54,23 @@ contains
     call message('', uni=unit, scope='forces')
     rewind(unit)
     read(unit, '(a)') line
-    @assertEqual('AB', trim(line))
+    call test%assert_equal(trim(line), 'AB')
     read(unit, '(a)') line
-    @assertEqual('[mhm] default', trim(line))
+    call test%assert_equal(trim(line), '[mhm] default')
     read(unit, '(a)') line
-    @assertEqual('[forces] override', trim(line))
+    call test%assert_equal(trim(line), '[forces] override')
     read(unit, '(a)') line
-    @assertEqual('root', trim(line))
+    call test%assert_equal(trim(line), 'root')
     read(unit, '(a)') line
-    @assertEqual('alias', trim(line))
+    call test%assert_equal(trim(line), 'alias')
     read(unit, '(a)') line
-    @assertEqual('[forces]', trim(line))
+    call test%assert_equal(trim(line), '[forces]')
     close(unit)
   end subroutine test_plain_scope_and_advancement
 
-  @test
-  subroutine test_concatenation_and_visibility()
+  !> \brief Check message fragments and visibility overrides.
+  subroutine test_concatenation_and_visibility(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer :: unit, ios
     character(len=256) :: line
     open(newunit=unit, status='scratch', action='readwrite')
@@ -64,16 +80,17 @@ contains
     call message(t02='two ', t04='four', uni=unit, show=.true.)
     rewind(unit)
     read(unit, '(a)') line
-    @assertEqual('123456789abcdefg', trim(line))
+    call test%assert_equal(trim(line), '123456789abcdefg')
     read(unit, '(a)') line
-    @assertEqual('two four', trim(line))
+    call test%assert_equal(trim(line), 'two four')
     read(unit, '(a)', iostat=ios) line
-    @assertTrue(ios < 0)
+    call test%assert_true(ios < 0)
     close(unit)
   end subroutine test_concatenation_and_visibility
 
-  @test
-  subroutine test_plain_warning_and_error_visibility()
+  !> \brief Check plain warning and error visibility.
+  subroutine test_plain_warning_and_error_visibility(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer :: unit, ios
     character(len=256) :: line
     open(newunit=unit, status='scratch', action='readwrite')
@@ -91,20 +108,21 @@ contains
     call error_message('override', raise=.false., show=.true., scope='forces')
     rewind(unit)
     read(unit, '(a)') line
-    @assertEqual('[mhm] warning', trim(line))
+    call test%assert_equal(trim(line), '[mhm] warning')
     read(unit, '(a)') line
-    @assertEqual('[mhm] error', trim(line))
+    call test%assert_equal(trim(line), '[mhm] error')
     read(unit, '(a)') line
-    @assertEqual('override', trim(line))
+    call test%assert_equal(trim(line), 'override')
     read(unit, '(a)') line
-    @assertEqual('[forces] override', trim(line))
+    call test%assert_equal(trim(line), '[forces] override')
     read(unit, '(a)', iostat=ios) line
-    @assertTrue(ios < 0)
+    call test%assert_true(ios < 0)
     close(unit)
   end subroutine test_plain_warning_and_error_visibility
 
-  @test
-  subroutine test_long_plain_scope_and_absent_allocatables()
+  !> \brief Check long scopes and absent optional strings.
+  subroutine test_long_plain_scope_and_absent_allocatables(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer :: unit
     character(len=1024) :: line
     character(:), allocatable :: scope, absent
@@ -118,16 +136,17 @@ contains
     call message('reset', uni=unit)
     rewind(unit)
     read(unit, '(a)') line
-    @assertEqual('[' // scope // '] body', trim(line))
+    call test%assert_equal(trim(line), '[' // scope // '] body')
     read(unit, '(a)') line
-    @assertEqual('root', trim(line))
+    call test%assert_equal(trim(line), 'root')
     read(unit, '(a)') line
-    @assertEqual('reset', trim(line))
+    call test%assert_equal(trim(line), 'reset')
     close(unit)
   end subroutine test_long_plain_scope_and_absent_allocatables
 
-  @test
-  subroutine test_logging_routing_and_visibility()
+  !> \brief Check logged message routing and visibility.
+  subroutine test_logging_routing_and_visibility(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer :: unit, ignored_unit, ios
     character(len=256) :: line
     open(newunit=unit, status='scratch', action='readwrite')
@@ -158,27 +177,27 @@ contains
     call message('quiet', scope='other', show=.true.)
     rewind(unit)
     read(unit, '(a)') line
-    @assertEqual(' [forces][INFO] info', trim(line))
+    call test%assert_equal(trim(line), ' [forces][INFO] info')
     read(unit, '(a)') line
-    @assertEqual(' [mhm][WARN] warning', trim(line))
+    call test%assert_equal(trim(line), ' [mhm][WARN] warning')
     read(unit, '(a)') line
-    @assertEqual(' [mhm][ERROR] error', trim(line))
+    call test%assert_equal(trim(line), ' [mhm][ERROR] error')
     read(unit, '(a)') line
-    @assertEqual(' [mhm][INFO] global info', trim(line))
+    call test%assert_equal(trim(line), ' [mhm][INFO] global info')
     read(unit, '(a)') line
-    @assertEqual(' [mhm][WARN] global warning', trim(line))
+    call test%assert_equal(trim(line), ' [mhm][WARN] global warning')
     read(unit, '(a)') line
-    @assertEqual(' [mhm][ERROR] global error', trim(line))
+    call test%assert_equal(trim(line), ' [mhm][ERROR] global error')
     read(unit, '(a)') line
-    @assertEqual(' [WARN] override', trim(line))
+    call test%assert_equal(trim(line), ' [WARN] override')
     read(unit, '(a)') line
-    @assertEqual(' [ERROR] override', trim(line))
+    call test%assert_equal(trim(line), ' [ERROR] override')
     read(unit, '(a)', iostat=ios) line
-    @assertTrue(ios < 0)
+    call test%assert_true(ios < 0)
     rewind(ignored_unit)
     read(ignored_unit, '(a)', iostat=ios) line
-    @assertTrue(ios < 0)
+    call test%assert_true(ios < 0)
     close(unit)
     close(ignored_unit)
   end subroutine test_logging_routing_and_visibility
-end module test_mo_message
+end program test_mo_message

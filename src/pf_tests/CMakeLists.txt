@@ -20,12 +20,16 @@ function(add_forces_unittest source)
 endfunction()
 
 add_forces_unittest(test_mo_boxcox.f90)
+add_forces_unittest(test_mo_cli.f90)
 add_forces_unittest(test_mo_corr.f90)
 add_forces_unittest(test_mo_eckhardt_filter.f90)
+add_forces_unittest(test_mo_forces_message.f90)
 add_forces_unittest(test_mo_glob.f90)
 add_forces_unittest(test_mo_histogram.f90)
 add_forces_unittest(test_mo_integrate.f90)
 add_forces_unittest(test_mo_kernel.f90)
+add_forces_unittest(test_mo_logging.f90)
+add_forces_unittest(test_mo_message.f90)
 add_forces_unittest(test_mo_nelmin.f90)
 add_forces_unittest(test_mo_nml.f90)
 add_forces_unittest(test_mo_orderpack.f90)
@@ -46,25 +50,77 @@ add_test(NAME test_mo_unittest
     "-DPROGRAM=$<TARGET_FILE:unittest_cases>"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_unittest_cases.cmake")
 
+add_library(logging_test_support STATIC logging_test_support.F90)
+set_target_properties(logging_test_support PROPERTIES Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(logging_test_support INTERFACE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(logging_test_support PRIVATE ${LIB_NAME})
+if(FORCES_WITH_MPI)
+  target_compile_definitions(logging_test_support PRIVATE MPI)
+endif()
+
+add_executable(logging_cases logging_cases.F90)
+target_link_libraries(logging_cases PRIVATE ${LIB_NAME})
+if(FORCES_WITH_MPI)
+  target_compile_definitions(logging_cases PRIVATE MPI)
+endif()
+if(FORCES_WITH_NETCDF)
+  target_compile_definitions(logging_cases PRIVATE FORCES_WITH_NETCDF)
+endif()
+foreach(suite test_mo_message test_mo_forces_message test_mo_logging)
+  target_link_libraries(${suite} PRIVATE logging_test_support)
+  add_dependencies(${suite} logging_cases)
+endforeach()
+add_dependencies(test_mo_cli logging_cases)
+
+# case | exit status | required diagnostic | forbidden diagnostic
+set(logging_cases_to_check
+  "fatal-plain|1|[forces] sentinel fatal|[FATAL]"
+  "fatal-filtered|1|[forces][FATAL] sentinel fatal|[mhm]"
+  "warning-fatal|1|[forces][FATAL] sentinel warning|[WARN]"
+  "fatal-plain-hidden|1||sentinel hidden"
+  "fatal-hidden|1||sentinel hidden"
+  "fatal-global-hidden|1||sentinel hidden"
+  "fatal-global-visible|1|[forces][FATAL] sentinel visible|[mhm]"
+  "warning-global-visible|1|[forces][FATAL] sentinel visible|[mhm]"
+  "warning-hidden|1||sentinel hidden"
+  "fatal-quiet|1||sentinel quiet"
+  "append-shape|1|[forces]|[mhm]"
+  "moment-size|1|stddev_dp: n must be at least 2|[mhm]"
+  "calendar|1|Unknown selector!|[mhm]"
+  "cli-help|0|Plain CLI fixture.|[INFO]"
+  "cli-version|0|1.2.3|[INFO]"
+  "cli-file|0||Failed to open log file"
+  "cli-file-filtered|0||Failed to open log file"
+  "cli-file-missing|1|[forces] cli_parser%parse: option expects a nonempty path: log-file|library record"
+  "cli-file-empty|1|[forces] cli_parser%parse: option expects a nonempty path: log-file|library record"
+  "cli-file-fallback|0|[forces][INFO] library record|[mhm]"
+  "scope-default|0|[forces][INFO] library record|[mhm]"
+  "scope-bare|0|[forces][INFO] library record|[mhm]"
+  "scope-root|0|[INFO] root record|[forces]"
+  "scope-forces|0|[forces][INFO] library record|root record")
+if(FORCES_WITH_NETCDF)
+  list(APPEND logging_cases_to_check "netcdf-mode|1|Mode argument must be in|[mhm]")
+endif()
+foreach(logging_case IN LISTS logging_cases_to_check)
+  string(REPLACE "|" ";" case_parts "${logging_case}")
+  list(GET case_parts 0 case_name)
+  list(GET case_parts 1 expected_exit)
+  list(GET case_parts 2 expected)
+  list(GET case_parts 3 forbidden)
+  add_test(NAME test_mo_logging_${case_name}
+    COMMAND ${CMAKE_COMMAND}
+      "-DPROGRAM=$<TARGET_FILE:logging_cases>"
+      "-DCASE=${case_name}"
+      "-DCASE_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/logging_case_${case_name}"
+      "-DEXPECTED_EXIT=${expected_exit}"
+      "-DEXPECTED=${expected}"
+      "-DFORBIDDEN=${forbidden}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
+endforeach()
+
 if(PFUNIT_FOUND)
   set(pfunit_suffix ".pf")
   file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
-  # Keep the renamed suites in pFUnit until their Fortran conversion.
-  foreach(suite
-      test_mo_cli
-      test_mo_logging)
-    configure_file("${suite}.f90" "${suite}.pf" COPYONLY)
-    foreach(pattern IN LISTS FORCES_TEST_GLOB)
-      if(IS_ABSOLUTE "${pattern}")
-        file(RELATIVE_PATH pattern "${CMAKE_CURRENT_SOURCE_DIR}" "${pattern}")
-      endif()
-      file(GLOB renamed_tests "${CMAKE_CURRENT_BINARY_DIR}/${pattern}")
-      if("${CMAKE_CURRENT_BINARY_DIR}/${suite}.pf" IN_LIST renamed_tests)
-        list(APPEND testsourcefiles "${CMAKE_CURRENT_BINARY_DIR}/${suite}.pf")
-        break()
-      endif()
-    endforeach()
-  endforeach()
   if (NOT FORCES_WITH_OPTIMIZATION)
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_anneal.pf$")
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_dds.pf$")
@@ -88,24 +144,11 @@ if(PFUNIT_FOUND)
   endif()
   foreach(testsourcefile ${testsourcefiles})
     get_filename_component(testname ${testsourcefile} NAME_WE)
-    if(testname MATCHES "^test_mo_(message|forces_message|logging)$")
-      add_pfunit_ctest(${testname}
-        TEST_SOURCES ${testsourcefile}
-        OTHER_SOURCES logging_test_support.F90
-        EXTRA_USE logging_test_support
-        EXTRA_INITIALIZE initialize_logging_tests
-        EXTRA_FINALIZE finalize_logging_tests
-        LINK_LIBRARIES ${LIB_NAME})
-      if(FORCES_WITH_MPI)
-        target_compile_definitions(${testname} PRIVATE MPI)
-      endif()
-    else()
-      add_pfunit_ctest(${testname}
-        TEST_SOURCES ${testsourcefile}
-        LINK_LIBRARIES ${LIB_NAME})
-      if(FORCES_WITH_MPI AND testname MATCHES "^test_mo_(dds|sce)$")
-        target_compile_definitions(${testname} PRIVATE MPI)
-      endif()
+    add_pfunit_ctest(${testname}
+      TEST_SOURCES ${testsourcefile}
+      LINK_LIBRARIES ${LIB_NAME})
+    if(FORCES_WITH_MPI AND testname MATCHES "^test_mo_(dds|sce)$")
+      target_compile_definitions(${testname} PRIVATE MPI)
     endif()
     list(APPEND testnames ${testname})
   endforeach()
@@ -195,67 +238,6 @@ if(PFUNIT_FOUND)
           "-DCASE=${case_name}"
           "-DEXPECTED=${expected}"
           -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_grid_offset_error.cmake")
-    endforeach()
-  endif()
-
-  if(TARGET test_mo_message OR TARGET test_mo_forces_message OR TARGET test_mo_logging OR TARGET test_mo_cli)
-    add_executable(logging_cases logging_cases.F90)
-    target_link_libraries(logging_cases PRIVATE ${LIB_NAME})
-    if(FORCES_WITH_MPI)
-      target_compile_definitions(logging_cases PRIVATE MPI)
-    endif()
-    if(FORCES_WITH_NETCDF)
-      target_compile_definitions(logging_cases PRIVATE FORCES_WITH_NETCDF)
-    endif()
-    foreach(suite test_mo_message test_mo_forces_message test_mo_logging test_mo_cli)
-      if(TARGET ${suite})
-        add_dependencies(${suite} logging_cases)
-      endif()
-    endforeach()
-    # case | exit status | required diagnostic | forbidden diagnostic
-    set(logging_cases_to_check
-      "fatal-plain|1|[forces] sentinel fatal|[FATAL]"
-      "fatal-filtered|1|[forces][FATAL] sentinel fatal|[mhm]"
-      "warning-fatal|1|[forces][FATAL] sentinel warning|[WARN]"
-      "fatal-plain-hidden|1||sentinel hidden"
-      "fatal-hidden|1||sentinel hidden"
-      "fatal-global-hidden|1||sentinel hidden"
-      "fatal-global-visible|1|[forces][FATAL] sentinel visible|[mhm]"
-      "warning-global-visible|1|[forces][FATAL] sentinel visible|[mhm]"
-      "warning-hidden|1||sentinel hidden"
-      "fatal-quiet|1||sentinel quiet"
-      "append-shape|1|[forces]|[mhm]"
-      "moment-size|1|stddev_dp: n must be at least 2|[mhm]"
-      "calendar|1|Unknown selector!|[mhm]"
-      "cli-help|0|Plain CLI fixture.|[INFO]"
-      "cli-version|0|1.2.3|[INFO]"
-      "cli-file|0||Failed to open log file"
-      "cli-file-filtered|0||Failed to open log file"
-      "cli-file-missing|1|[forces] cli_parser%parse: option expects a nonempty path: log-file|library record"
-      "cli-file-empty|1|[forces] cli_parser%parse: option expects a nonempty path: log-file|library record"
-      "cli-file-fallback|0|[forces][INFO] library record|[mhm]"
-      "scope-default|0|[forces][INFO] library record|[mhm]"
-      "scope-bare|0|[forces][INFO] library record|[mhm]"
-      "scope-root|0|[INFO] root record|[forces]"
-      "scope-forces|0|[forces][INFO] library record|root record")
-    if(FORCES_WITH_NETCDF)
-      list(APPEND logging_cases_to_check "netcdf-mode|1|Mode argument must be in|[mhm]")
-    endif()
-    foreach(logging_case IN LISTS logging_cases_to_check)
-      string(REPLACE "|" ";" case_parts "${logging_case}")
-      list(GET case_parts 0 case_name)
-      list(GET case_parts 1 expected_exit)
-      list(GET case_parts 2 expected)
-      list(GET case_parts 3 forbidden)
-      add_test(NAME test_mo_logging_${case_name}
-        COMMAND ${CMAKE_COMMAND}
-          "-DPROGRAM=$<TARGET_FILE:logging_cases>"
-          "-DCASE=${case_name}"
-          "-DCASE_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/logging_case_${case_name}"
-          "-DEXPECTED_EXIT=${expected_exit}"
-          "-DEXPECTED=${expected}"
-          "-DFORBIDDEN=${forbidden}"
-          -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
     endforeach()
   endif()
 

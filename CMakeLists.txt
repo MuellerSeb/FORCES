@@ -1,6 +1,6 @@
 # common (default) options to cmake
 # -DCMAKE_BUILD_TYPE=Release     - compile in debug or release mode
-# -DFORCES_BUILD_TESTING=ON      - build FORCES pfUnit tests
+# -DFORCES_BUILD_TESTING=ON      - build FORCES tests
 # -DFORCES_WITH_NETCDF=OFF       - build without NetCDF support
 # -DFORCES_WITH_OpenMP=ON        - build with OpenMP support
 # -DFORCES_OpenMP_LINK_PUBLIC=ON - propagate OpenMP to targets linking against FORCES
@@ -35,7 +35,7 @@ endif()
 # public build configuration
 include(CMakeDependentOption)
 
-option(FORCES_BUILD_TESTING "Build FORCES pfUnit tests." OFF)
+option(FORCES_BUILD_TESTING "Build FORCES tests." OFF)
 cmake_dependent_option(FORCES_WITH_COVERAGE "Build with code coverage." OFF
   "FORCES_BUILD_TESTING" OFF)
 option(FORCES_WITH_OPTIMIZATION "Building FORCES with optimization routines." ON)

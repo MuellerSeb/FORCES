@@ -1,41 +1,43 @@
-module test_mo_cli
-  use funit
+program test_mo_cli
+  use mo_unittest, only: test_case, test_suite
   use mo_cli, only: cli_parser
   use mo_kind, only: i4
   use mo_message, only: use_log
 
   implicit none
 
-  private
-
-  public :: test_cli_parser
-  public :: test_logger_construction_preserves_message_mode
+  type(test_suite) :: suite
+  call suite%run('logger_construction_preserves_message_mode', test_logger_construction_preserves_message_mode)
+  call suite%run('cli_parser', test_cli_parser)
+  call suite%finish()
 
 contains
 
-  @test
-  subroutine test_logger_construction_preserves_message_mode()
+  !> \brief Check that constructing a parser preserves the message mode.
+  subroutine test_logger_construction_preserves_message_mode(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(cli_parser) :: parser
     logical :: saved_use_log
 
     saved_use_log = use_log
     use_log = .false.
     parser = cli_parser(prog='plain-cli', add_logger_options=.false.)
-    @assertFalse(use_log)
-    @assertFalse(parser%has_option('log-file'))
+    call test%assert_false(use_log)
+    call test%assert_false(parser%has_option('log-file'))
     parser = cli_parser(prog='logging-cli', add_logger_options=.true.)
-    @assertFalse(use_log)
-    @assertTrue(parser%has_option('log-file'))
+    call test%assert_false(use_log)
+    call test%assert_true(parser%has_option('log-file'))
     use_log = .true.
     parser = cli_parser(prog='another-logging-cli', add_logger_options=.true.)
-    @assertTrue(use_log)
+    call test%assert_true(use_log)
     parser = cli_parser(prog='another-plain-cli')
-    @assertTrue(use_log)
+    call test%assert_true(use_log)
     use_log = saved_use_log
   end subroutine test_logger_construction_preserves_message_mode
 
-  @test
-  subroutine test_cli_parser()
+  !> \brief Check parser defaults, aliases, and option metadata.
+  subroutine test_cli_parser(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     implicit none
     type(cli_parser) :: parser
@@ -54,34 +56,33 @@ contains
       help="A beautiful option")
     call parser%add_option("opt")
     call parser%add_option("blank", blank=.true., default="none")
-    call parser%add_option("verbose") ! fix for pFUnit v4.7 (gcc12.2 workflow)
     call parser%parse()
 
-    @assertTrue(parser%has_help)
-    @assertTrue(parser%has_version)
-    @assertTrue(parser%has_blank_option)
+    call test%assert_true(parser%has_help)
+    call test%assert_true(parser%has_version)
+    call test%assert_true(parser%has_blank_option)
 
-    @assertTrue(trim(parser%options(1)%name) == "help")
-    @assertTrue(trim(parser%options(1)%s_name) == "h")
-    @assertTrue(trim(parser%options(2)%name) == "version")
-    @assertTrue(trim(parser%options(2)%s_name) == "V")
-    @assertTrue(trim(parser%options(3)%name) == "test")
-    @assertTrue(trim(parser%options(3)%s_name) == "t")
+    call test%assert_true(trim(parser%options(1)%name) == "help")
+    call test%assert_true(trim(parser%options(1)%s_name) == "h")
+    call test%assert_true(trim(parser%options(2)%name) == "version")
+    call test%assert_true(trim(parser%options(2)%s_name) == "V")
+    call test%assert_true(trim(parser%options(3)%name) == "test")
+    call test%assert_true(trim(parser%options(3)%s_name) == "t")
 
-    @assertTrue(parser%options(3)%has_s_name)
-    @assertFalse(parser%options(4)%has_s_name)
+    call test%assert_true(parser%options(3)%has_s_name)
+    call test%assert_false(parser%options(4)%has_s_name)
 
-    @assertFalse(parser%option_was_read("t"))
-    @assertFalse(parser%option_was_read("opt"))
+    call test%assert_false(parser%option_was_read("t"))
+    call test%assert_false(parser%option_was_read("opt"))
     ! options with default value marked as "read" only when really present
-    @assertFalse(parser%option_was_read("blank"))
+    call test%assert_false(parser%option_was_read("blank"))
 
-    @assertEqual(parser%get_blank_option_index(), 5)
+    call test%assert_equal(parser%get_blank_option_index(), 5)
 
     do i=1_i4, parser%cnt_options()
-      @assertFalse(parser%options(i)%required)
+      call test%assert_false(parser%options(i)%required)
     end do
 
   end subroutine test_cli_parser
 
-end module test_mo_cli
+end program test_mo_cli
