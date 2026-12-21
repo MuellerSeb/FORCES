@@ -45,7 +45,9 @@ if(PFUNIT_FOUND)
   file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
   # Keep the renamed suites in pFUnit until their Fortran conversion.
   foreach(suite
-      test_mo_glob)
+      test_mo_glob
+      test_mo_sentinel
+      test_mo_string_utils)
     configure_file("${suite}.f90" "${suite}.pf" COPYONLY)
     foreach(pattern IN LISTS FORCES_TEST_GLOB)
       if(IS_ABSOLUTE "${pattern}")
