@@ -1,6 +1,6 @@
-module test_mo_spatialsimilarity
+program test_mo_spatialsimilarity
   
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind,              only: sp, dp
   use mo_spatialsimilarity, only: PD, NNDV
   use mo_message, only: error_message
@@ -11,11 +11,18 @@ module test_mo_spatialsimilarity
   logical,  dimension(3,3)  :: masking    ! mask for excluding nodata values
   logical                   :: validity   ! number of valid cells
 
+  type(test_suite) :: suite
+  call suite%run('spatialsim_dp', test_spatialsim_dp)
+  call suite%run('spatialsim_sp', test_spatialsim_sp)
+  call suite%run('spatialsim_masked', test_spatialsim_masked)
+  call suite%finish()
+
 contains
 
   ! Double precision
-  @test
-  subroutine test_spatialsim_dp()
+  !> \brief Check double-precision spatial similarity with and without a mask.
+  subroutine test_spatialsim_dp(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(dp)                 :: t
 
@@ -25,51 +32,53 @@ contains
     ! dp without mask
     t       = 1.e-5_dp
     masking = .true.
-    @assertEqual(NNDV(mat1(:,:), mat2(:,:), valid=validity), 0.29815_dp, tolerance = t)
-    @assertTrue(validity)
-    @assertEqual(PD(mat1(:,:), mat2(:,:), mask=masking, valid=validity), 0.08148_dp, tolerance = t)
-    @assertTrue(validity)
+    call test%assert_close(NNDV(mat1(:,:), mat2(:,:), valid=validity), 0.29815_dp, t)
+    call test%assert_true(validity)
+    call test%assert_close(PD(mat1(:,:), mat2(:,:), mask=masking, valid=validity), 0.08148_dp, t)
+    call test%assert_true(validity)
 
     ! dp with mask
     t       = 1.e-6_dp
     masking = reshape((/.TRUE., .TRUE., .FALSE., .FALSE., .TRUE., .TRUE., .TRUE., .TRUE., .FALSE./),(/3,3/))
-    @assertEqual(NNDV(mat1(:,:), mat2(:,:), mask=masking, valid=validity), 0.3_dp, tolerance = t)
-    @assertTrue(validity)
-    @assertEqual(PD(mat1(:,:), mat2(:,:), mask=masking, valid=validity), 0.055556_dp, tolerance = t)
-    @assertTrue(validity)
+    call test%assert_close(NNDV(mat1(:,:), mat2(:,:), mask=masking, valid=validity), 0.3_dp, t)
+    call test%assert_true(validity)
+    call test%assert_close(PD(mat1(:,:), mat2(:,:), mask=masking, valid=validity), 0.055556_dp, t)
+    call test%assert_true(validity)
 
   end subroutine test_spatialsim_dp
 
   ! Single precision
-  @test
-  subroutine test_spatialsim_sp()
+  !> \brief Check single-precision spatial similarity with and without a mask.
+  subroutine test_spatialsim_sp(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(sp)                 :: t
   
     ! sp without mask
     t       = 1.e-5_sp
     masking = .true.
-    @assertEqual(NNDV(real(mat1(:,:), sp), real(mat2(:,:), sp)), 0.29815_sp, tolerance = t)
-    @assertEqual(PD(real(mat1(:,:), sp), real(mat2(:,:), sp), mask=masking), 0.08148_sp, tolerance = t)
+    call test%assert_close(NNDV(real(mat1(:,:), sp), real(mat2(:,:), sp)), 0.29815_sp, t)
+    call test%assert_close(PD(real(mat1(:,:), sp), real(mat2(:,:), sp), mask=masking), 0.08148_sp, t)
 
     ! sp with mask
     t       = 1.e-6_sp
     masking = reshape((/.TRUE., .TRUE., .FALSE., .FALSE., .TRUE., .TRUE., .TRUE., .TRUE., .FALSE./),(/3,3/))
-    @assertEqual(NNDV(real(mat1(:,:), sp), real(mat2(:,:), sp), mask=masking), 0.3_sp, tolerance = t)
-    @assertEqual(PD(real(mat1(:,:), sp), real(mat2(:,:), sp), mask=masking), 0.055556_sp, tolerance = t)
+    call test%assert_close(NNDV(real(mat1(:,:), sp), real(mat2(:,:), sp), mask=masking), 0.3_sp, t)
+    call test%assert_close(PD(real(mat1(:,:), sp), real(mat2(:,:), sp), mask=masking), 0.055556_sp, t)
 
   end subroutine test_spatialsim_sp
 
   ! Entire mask false
-  @test
-  subroutine test_spatialsim_masked()
+  !> \brief Check spatial similarity when every cell is masked.
+  subroutine test_spatialsim_masked(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
   
     masking = .false.
-    @assertEqual(NNDV(mat1(:,:), mat2(:,:), valid=validity, mask=masking), 0._dp)
-    @assertFalse(validity)
-    @assertEqual(  PD(mat1(:,:), mat2(:,:), valid=validity, mask=masking), 0._dp)
-    @assertFalse(validity)
+    call test%assert_equal(NNDV(mat1(:,:), mat2(:,:), valid=validity, mask=masking), 0._dp)
+    call test%assert_false(validity)
+    call test%assert_equal(PD(mat1(:,:), mat2(:,:), valid=validity, mask=masking), 0._dp)
+    call test%assert_false(validity)
 
   end subroutine test_spatialsim_masked
   
-end module test_mo_spatialsimilarity
+end program test_mo_spatialsimilarity

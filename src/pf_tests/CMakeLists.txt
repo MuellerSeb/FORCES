@@ -26,7 +26,10 @@ add_forces_unittest(test_mo_histogram.f90)
 add_forces_unittest(test_mo_integrate.f90)
 add_forces_unittest(test_mo_kernel.f90)
 add_forces_unittest(test_mo_nelmin.f90)
+add_forces_unittest(test_mo_poly.f90)
 add_forces_unittest(test_mo_polynomial.f90)
+add_forces_unittest(test_mo_spatial_index.f90)
+add_forces_unittest(test_mo_spatialsimilarity.f90)
 add_forces_unittest(test_mo_standard_score.f90)
 add_forces_unittest(test_mo_temporal_aggregation.f90)
 
@@ -42,9 +45,7 @@ if(PFUNIT_FOUND)
   file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
   # Keep the renamed suites in pFUnit until their Fortran conversion.
   foreach(suite
-      test_mo_glob
-      test_mo_spatial_index
-      test_mo_spatialsimilarity)
+      test_mo_glob)
     configure_file("${suite}.f90" "${suite}.pf" COPYONLY)
     foreach(pattern IN LISTS FORCES_TEST_GLOB)
       if(IS_ABSOLUTE "${pattern}")
