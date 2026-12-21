@@ -1,6 +1,6 @@
-module test_mo_utils
+program test_mo_utils
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind,  only: sp, dp, i4, i8, i1
   use mo_utils, only: eq, ge, le, ne, is_close
   use mo_utils, only: swap, locate, cumsum, arange, linspace, prefix_sum
@@ -9,40 +9,22 @@ module test_mo_utils
   implicit none
 
 
-  real(dp) :: a_dp
-  real(dp) :: b_dp
-  real(sp) :: a_sp
-  real(sp) :: b_sp
-
   integer(i4), parameter :: nn = 100
-  real(dp), dimension(nn) :: dat1, dat2, dat3
-  real(sp), dimension(nn) :: sat1, sat2, sat3
-  integer(i4), dimension(nn) :: iat1, iat2, iat3
-  complex(dp), dimension(nn) :: cat1, cat2
-  real(dp), dimension(:), allocatable :: adat1
-
-  real(dp) :: d1
-  real(dp), dimension(5) :: d5
-  real(sp) :: s1
-  real(sp), dimension(5) :: s5
-  integer(i4) :: ii1
-  integer(i4), dimension(5) :: ii5
-
-  real(dp), dimension(:), allocatable :: dalloc
-  ! integer(i1), dimension(:), allocatable :: dalloc_i1, ralloc_i1
-  logical, dimension(:), allocatable :: lalloc
-
-  integer(i4) :: i
-  logical  :: compare
 
   !> tolerance
   real(dp), parameter ::  tt=1.0E-5_dp
 
+  type(test_suite) :: suite
+  call suite%run('prefix_sum', test_prefix_sum)
+  call suite%run('utils', test_utils)
+  call suite%finish()
+
 contains
 
 
-  @test
-  subroutine test_prefix_sum()
+  !> \brief Check prefix sums with a shift and an initial value.
+  subroutine test_prefix_sum(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer(i8), parameter :: n = 6_i8
     integer(i8) :: input(n), out(n), expected(n)
     integer(i8) :: acc
@@ -54,7 +36,7 @@ contains
     call prefix_sum(input, out, shift=0_i8, start=0_i8)
     expected = cumsum(input)
     do i = 1, n
-      @assertEqual(expected(i), out(i))
+      call test%assert_equal(out(i), expected(i))
     end do
 
     ! shift = 1, start = 1 delays accumulation by one position
@@ -66,13 +48,39 @@ contains
       expected(i) = acc
     end do
     do i = 1, n
-      @assertEqual(expected(i), out(i))
+      call test%assert_equal(out(i), expected(i))
     end do
   end subroutine test_prefix_sum
 
 
-  @test
-  subroutine test_utils()
+  !> \brief Check numerical comparisons and array operations.
+  subroutine test_utils(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    real(dp) :: a_dp
+    real(dp) :: b_dp
+    real(sp) :: a_sp
+    real(sp) :: b_sp
+
+    real(dp), dimension(nn) :: dat1, dat2, dat3
+    real(sp), dimension(nn) :: sat1, sat2, sat3
+    integer(i4), dimension(nn) :: iat1, iat2, iat3
+    complex(dp), dimension(nn) :: cat1, cat2
+    real(dp), dimension(:), allocatable :: adat1
+
+    real(dp) :: d1
+    real(dp), dimension(5) :: d5
+    real(sp) :: s1
+    real(sp), dimension(5) :: s5
+    integer(i4) :: ii1
+    integer(i4), dimension(5) :: ii5
+
+    real(dp), dimension(:), allocatable :: dalloc
+    ! integer(i1), dimension(:), allocatable :: dalloc_i1, ralloc_i1
+    logical, dimension(:), allocatable :: lalloc
+
+    integer(i4) :: i
+    logical  :: compare
 
     real(dp) :: atol_dp, rtol_dp
     real(sp) :: atol_sp, rtol_sp
@@ -88,7 +96,7 @@ contains
     b_dp = a_dp + epsilon(1.0_dp)
     compare = eq(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,', ',b_dp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
     
     write(*,*) ''
     write(*,*) 'Test: eq/ equal: dp'
@@ -97,14 +105,14 @@ contains
     b_dp = a_dp + epsilon(1.0_dp)
     compare = eq(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,', ',b_dp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     ! 1.0, 1.0+eps --> .True.
     a_dp = 1.0_dp
     b_dp = a_dp + epsilon(1.0_dp)
     compare = eq(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,', ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     write(*,*) ''
     write(*,*) 'Test: ne/ notequal: dp'
@@ -113,14 +121,14 @@ contains
     b_dp = a_dp + epsilon(1.0_dp)
     compare = ne(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,' /= ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 1.0 /= 1.0+eps --> .False.
     a_dp = 1.0_dp
     b_dp = a_dp + epsilon(1.0_dp)
     compare = ne(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,' /= ',b_dp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     write(*,*) ''
     write(*,*) 'Test: le/ lesserequal: dp'
@@ -129,21 +137,21 @@ contains
     b_dp = a_dp + epsilon(1.0_dp)
     compare = le(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,' <= ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 1.0 <= 1.0+eps  --> .True.
     a_dp = 1.0_dp
     b_dp = a_dp + epsilon(1.0_dp)
     compare = le(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,' <= ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 0.1 <= 0.2  --> .True.
     a_dp = 0.1_dp
     b_dp = 0.2_dp
     compare = le(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,' <= ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! Subnormal tiny-based relational checks are intentionally not asserted here.
     ! Optimized native builds can change underflow handling, so these cases are not portable.
@@ -155,21 +163,21 @@ contains
     b_dp = a_dp + epsilon(1.0_dp)
     compare = ge(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,' >= ',b_dp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     ! 1.0 >= 1.0+eps  --> .True.
     a_dp = 1.0_dp
     b_dp = a_dp + epsilon(1.0_dp)
     compare = ge(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,' >= ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 0.1 >= 0.2  --> .False.
     a_dp = 0.1_dp
     b_dp = 0.2_dp
     compare = ge(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,' >= ',b_dp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     write(*,*) ''
     write(*,*) 'Test: is_close : dp'
@@ -181,14 +189,14 @@ contains
     b_dp = a_dp + atol_dp  
     compare = is_close(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)')  a_dp,', ',b_dp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     ! 1.0, 1.0+atol --> .True.
     a_dp = 1.0_dp
     b_dp = a_dp + atol_dp
     compare = is_close(a_dp, b_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,', ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     atol_dp = 5.0E-4_dp
     rtol_dp = 1.0E-2_dp
@@ -198,28 +206,28 @@ contains
     b_dp = a_dp + atol_dp  
     compare = is_close(a_dp, b_dp, rtol = rtol_dp, atol = atol_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)')  a_dp,', ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 1.0E-2, 1.0E-2+atol --> .True.
     a_dp = 1.0E-2_dp
     b_dp = a_dp + 0.5_dp*atol_dp  
     compare = is_close(a_dp, b_dp, rtol = rtol_dp, atol = atol_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)')  a_dp,', ',b_dp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 1.0, 1.0+2*rtol --> .False.
     a_dp = 1.0_dp
     b_dp = a_dp + 2*rtol_dp
     compare = is_close(a_dp, b_dp, rtol = rtol_dp, atol = atol_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,', ',b_dp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     ! 1.0E-2, 1.0E-2+2*atol --> .False.
     a_dp = 1.0E-2_dp
     b_dp = a_dp + 2*atol_dp
     compare = is_close(a_dp, b_dp, rtol = rtol_dp, atol = atol_dp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_dp,', ',b_dp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
 
 
@@ -234,14 +242,14 @@ contains
     b_sp = a_sp + epsilon(1.0_sp)
     compare = eq(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,', ',b_sp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     ! 1.0, 1.0+eps --> .True.
     a_sp = 1.0_sp
     b_sp = a_sp + epsilon(1.0_sp)
     compare = eq(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,', ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     write(*,*) ''
     write(*,*) 'Test: ne/ notequal: sp'
@@ -250,14 +258,14 @@ contains
     b_sp = a_sp + epsilon(1.0_sp)
     compare = ne(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,' /= ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 1.0 /= 1.0+eps --> .False.
     a_sp = 1.0_sp
     b_sp = a_sp + epsilon(1.0_sp)
     compare = ne(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,' /= ',b_sp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     write(*,*) ''
     write(*,*) 'Test: le/ lesserequal: sp'
@@ -266,21 +274,21 @@ contains
     b_sp = a_sp + epsilon(1.0_sp)
     compare = le(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,' <= ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 1.0 <= 1.0+eps  --> .True.
     a_sp = 1.0_sp
     b_sp = a_sp + epsilon(1.0_sp)
     compare = le(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,' <= ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 0.1 <= 0.2  --> .True.
     a_sp = 0.1_sp
     b_sp = 0.2_sp
     compare = le(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,' <= ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! Subnormal tiny-based relational checks are intentionally not asserted here.
     ! Optimized native builds can change underflow handling, so these cases are not portable.
@@ -292,21 +300,21 @@ contains
     b_sp = a_sp + epsilon(1.0_sp)
     compare = ge(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,' >= ',b_sp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     ! 1.0 >= 1.0+eps  --> .True.
     a_sp = 1.0_sp
     b_sp = a_sp + epsilon(1.0_sp)
     compare = ge(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,' >= ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 0.1 >= 0.2  --> .False.
     a_sp = 0.1_sp
     b_sp = 0.2_sp
     compare = ge(a_sp, b_sp)
     write(*,'(E15.8,A4,E15.8,A5,L2)') a_sp,' >= ',b_sp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     write(*,*) ''
     write(*,*) 'Test: is_close : sp'
@@ -318,14 +326,14 @@ contains
     b_sp = a_sp + atol_sp  
     compare = is_close(a_sp, b_sp)
     write(*,'(E24.17,A4,E24.17,A5,L2)')  a_sp,', ',b_sp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     ! 1.0, 1.0+atol --> .True.
     a_sp = 1.0_sp
     b_sp = a_sp + atol_sp
     compare = is_close(a_sp, b_sp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_sp,', ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     atol_sp = 5.0E-4_sp
     rtol_sp = 1.0E-2_sp
@@ -335,28 +343,28 @@ contains
     b_sp = a_sp + atol_sp  
     compare = is_close(a_sp, b_sp, rtol = rtol_sp, atol = atol_sp)
     write(*,'(E24.17,A4,E24.17,A5,L2)')  a_sp,', ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 1.0E-2, 1.0E-2+atol --> .True.
     a_sp = 1.0E-2_sp
     b_sp = a_sp + 0.5_sp*atol_sp  
     compare = is_close(a_sp, b_sp, rtol = rtol_sp, atol = atol_sp)
     write(*,'(E24.17,A4,E24.17,A5,L2)')  a_sp,', ',b_sp,' --> ',compare
-    @assertTrue(compare)
+    call test%assert_true(compare)
 
     ! 1.0, 1.0+2*rtol --> .False.
     a_sp = 1.0_sp
     b_sp = a_sp + 2*rtol_sp
     compare = is_close(a_sp, b_sp, rtol = rtol_sp, atol = atol_sp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_sp,', ',b_sp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
     ! 1.0E-2, 1.0E-2+2*atol --> .False.
     a_sp = 1.0E-2_sp
     b_sp = a_sp + 2*atol_sp
     compare = is_close(a_sp, b_sp, rtol = rtol_sp, atol = atol_sp)
     write(*,'(E24.17,A4,E24.17,A5,L2)') a_sp,', ',b_sp,' --> ',compare
-    @assertFalse(compare)
+    call test%assert_false(compare)
 
 
     ! -----------------------------------------------------
@@ -368,21 +376,21 @@ contains
     call random_number(dat2)
     dat3 = dat1
     call swap(dat1, dat2)
-    @assertEqual(dat2,dat3)
+    call test%assert_equal(dat2, dat3)
 
     call swap(dat2, 1, nn)
     call swap(dat2, nn, 1)
-    @assertEqual(dat2,dat3)
+    call test%assert_equal(dat2, dat3)
 
     call random_number(sat1)
     call random_number(sat2)
     sat3 = sat1
     call swap(sat1, sat2)
-    @assertEqual(sat2,sat3)
+    call test%assert_equal(sat2, sat3)
 
     call swap(sat2, 1, nn)
     call swap(sat2, nn, 1)
-    @assertEqual(sat2,sat3)
+    call test%assert_equal(sat2, sat3)
 
     call random_number(dat1)
     call random_number(dat2)
@@ -390,11 +398,11 @@ contains
     iat2 = int(dat2, i4)
     iat3 = iat1
     call swap(iat1, iat2)
-    @assertEqual(iat2, iat3)
+    call test%assert_equal(iat2, iat3)
 
     call swap(iat2, 1, nn)
     call swap(iat2, nn, 1)
-    @assertEqual(iat2, iat3)
+    call test%assert_equal(iat2, iat3)
 
     ! -----------------------------------------------------
     ! Locate
@@ -407,22 +415,22 @@ contains
     ! 0d
     d1 = 1.1_dp
     ii1 = locate(dat1, d1)
-    @assertEqual(ii1, 1)
+    call test%assert_equal(ii1, 1)
     ! 1d
     d5 = (/ 0.1_dp, 5.5_dp, 10.1_dp, 50.5_dp, 200.1_dp /)
     ii5 = locate(dat1, d5)
-    @assertEqual(ii5, (/0, 5, 10, 50, 100/))
+    call test%assert_equal(ii5, (/0, 5, 10, 50, 100/))
 
     ! single precision
     forall(i=1:nn) sat1(i) = real(i,sp)
     ! 0d
     s1 = 1.1_sp
     ii1 = locate(sat1, s1)
-    @assertEqual(ii1, 1)
+    call test%assert_equal(ii1, 1)
     ! 1d
     s5 = (/ 0.1_sp, 5.5_sp, 10.1_sp, 50.5_sp, 200.1_sp /)
     ii5 = locate(sat1, s5)
-    @assertEqual(ii5, (/0, 5, 10, 50, 100/))
+    call test%assert_equal(ii5, (/0, 5, 10, 50, 100/))
 
     ! -----------------------------------------------------
     ! is_finite, is_nan, is_normal
@@ -431,9 +439,9 @@ contains
     write(*,*) 'Test: is_finite, is_nan, is_normal'
 
     call random_number(dat1)
-    @assertAll(is_finite(dat1))
-    @assertAll((.not. is_nan(dat1)))
-    @assertTrue(all(is_normal(dat1)))
+    call test%assert_all(is_finite(dat1))
+    call test%assert_all((.not. is_nan(dat1)))
+    call test%assert_true(all(is_normal(dat1)))
     ! TODO: fix this whole block, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
     ! NaN
     !dat1(1) = 0.0_dp
@@ -450,9 +458,9 @@ contains
     !@assertFalse((all(is_normal(dat1))))
     !@assertFalse(is_normal(dat1(2)))
     call random_number(sat1)
-    @assertAll(is_finite(sat1))
-    @assertAll(.not. is_nan(sat1))
-    @assertAll(is_normal(sat1))
+    call test%assert_all(is_finite(sat1))
+    call test%assert_all(.not. is_nan(sat1))
+    call test%assert_all(is_normal(sat1))
     ! NaN
     !sat1(1) = 0.0_sp
     !sat1(1) = sat1(1)/sat1(1)
@@ -474,72 +482,72 @@ contains
     write(*,*) ''
     write(*,*) 'Test: special_value dp'
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertTrue(is_nan(special_value(1.0_dp, 'IEEE_SIGNALING_NAN')))
+    call test%assert_true(is_nan(special_value(1.0_dp, 'IEEE_SIGNALING_NAN')))
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertTrue(is_nan(special_value(1.0_dp, 'IEEE_QUIET_NAN')))
+    call test%assert_true(is_nan(special_value(1.0_dp, 'IEEE_QUIET_NAN')))
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertTrue(.not. is_finite(special_value(1.0_dp, 'IEEE_POSITIVE_INF')))
+    call test%assert_true(.not. is_finite(special_value(1.0_dp, 'IEEE_POSITIVE_INF')))
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertTrue(.not. is_finite(special_value(1.0_dp, 'IEEE_NEGATIVE_INF')))
-    @assertTrue(is_finite(special_value(1.0_dp, 'IEEE_POSITIVE_DENORMAL')))
-    @assertTrue(is_finite(special_value(1.0_dp, 'IEEE_NEGATIVE_DENORMAL')))
-    @assertTrue(is_finite(special_value(1.0_dp, 'IEEE_POSITIVE_NORMAL')))
-    @assertTrue(is_finite(special_value(1.0_dp, 'IEEE_NEGATIVE_NORMAL')))
-    @assertTrue(is_finite(special_value(1.0_dp, 'IEEE_POSITIVE_ZERO')))
-    @assertTrue(is_finite(special_value(1.0_dp, 'IEEE_NEGATIVE_ZERO')))
+    call test%assert_true(.not. is_finite(special_value(1.0_dp, 'IEEE_NEGATIVE_INF')))
+    call test%assert_true(is_finite(special_value(1.0_dp, 'IEEE_POSITIVE_DENORMAL')))
+    call test%assert_true(is_finite(special_value(1.0_dp, 'IEEE_NEGATIVE_DENORMAL')))
+    call test%assert_true(is_finite(special_value(1.0_dp, 'IEEE_POSITIVE_NORMAL')))
+    call test%assert_true(is_finite(special_value(1.0_dp, 'IEEE_NEGATIVE_NORMAL')))
+    call test%assert_true(is_finite(special_value(1.0_dp, 'IEEE_POSITIVE_ZERO')))
+    call test%assert_true(is_finite(special_value(1.0_dp, 'IEEE_NEGATIVE_ZERO')))
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertEqual(special_value(1.0_dp, 'IEEE_NEGATIVE_INF'), -special_value(1.0_dp, 'IEEE_POSITIVE_INF'))
-    @assertEqual(special_value(1.0_dp, 'IEEE_NEGATIVE_DENORMAL'), -special_value(1.0_dp, 'IEEE_POSITIVE_DENORMAL'))
-    @assertEqual(special_value(1.0_dp, 'IEEE_NEGATIVE_NORMAL'), -special_value(1.0_dp, 'IEEE_POSITIVE_NORMAL'))
-    @assertEqual(special_value(1.0_dp, 'IEEE_NEGATIVE_ZERO'), -special_value(1.0_dp, 'IEEE_POSITIVE_ZERO'))
-    @assertEqual(abs(special_value(1.0_dp, 'IEEE_POSITIVE_ZERO')), 0.0_dp)
-    @assertEqual(abs(special_value(1.0_dp, 'IEEE_NEGATIVE_ZERO')), 0.0_dp)
+    call test%assert_equal(special_value(1.0_dp, 'IEEE_NEGATIVE_INF'), -special_value(1.0_dp, 'IEEE_POSITIVE_INF'))
+    call test%assert_equal(special_value(1.0_dp, 'IEEE_NEGATIVE_DENORMAL'), -special_value(1.0_dp, 'IEEE_POSITIVE_DENORMAL'))
+    call test%assert_equal(special_value(1.0_dp, 'IEEE_NEGATIVE_NORMAL'), -special_value(1.0_dp, 'IEEE_POSITIVE_NORMAL'))
+    call test%assert_equal(special_value(1.0_dp, 'IEEE_NEGATIVE_ZERO'), -special_value(1.0_dp, 'IEEE_POSITIVE_ZERO'))
+    call test%assert_equal(abs(special_value(1.0_dp, 'IEEE_POSITIVE_ZERO')), 0.0_dp)
+    call test%assert_equal(abs(special_value(1.0_dp, 'IEEE_NEGATIVE_ZERO')), 0.0_dp)
 
     write(*,*) 'Test: special_value sp'
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertTrue(is_nan(special_value(1.0_sp, 'IEEE_SIGNALING_NAN')))
+    call test%assert_true(is_nan(special_value(1.0_sp, 'IEEE_SIGNALING_NAN')))
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertTrue(is_nan(special_value(1.0_sp, 'IEEE_QUIET_NAN')))
+    call test%assert_true(is_nan(special_value(1.0_sp, 'IEEE_QUIET_NAN')))
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertTrue(.not. is_finite(special_value(1.0_sp, 'IEEE_POSITIVE_INF')))
+    call test%assert_true(.not. is_finite(special_value(1.0_sp, 'IEEE_POSITIVE_INF')))
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertTrue(.not. is_finite(special_value(1.0_sp, 'IEEE_NEGATIVE_INF')))
-    @assertTrue(is_finite(special_value(1.0_sp, 'IEEE_POSITIVE_DENORMAL')))
-    @assertTrue(is_finite(special_value(1.0_sp, 'IEEE_NEGATIVE_DENORMAL')))
-    @assertTrue(is_finite(special_value(1.0_sp, 'IEEE_POSITIVE_NORMAL')))
-    @assertTrue(is_finite(special_value(1.0_sp, 'IEEE_NEGATIVE_NORMAL')))
-    @assertTrue(is_finite(special_value(1.0_sp, 'IEEE_POSITIVE_ZERO')))
-    @assertTrue(is_finite(special_value(1.0_sp, 'IEEE_NEGATIVE_ZERO')))
+    call test%assert_true(.not. is_finite(special_value(1.0_sp, 'IEEE_NEGATIVE_INF')))
+    call test%assert_true(is_finite(special_value(1.0_sp, 'IEEE_POSITIVE_DENORMAL')))
+    call test%assert_true(is_finite(special_value(1.0_sp, 'IEEE_NEGATIVE_DENORMAL')))
+    call test%assert_true(is_finite(special_value(1.0_sp, 'IEEE_POSITIVE_NORMAL')))
+    call test%assert_true(is_finite(special_value(1.0_sp, 'IEEE_NEGATIVE_NORMAL')))
+    call test%assert_true(is_finite(special_value(1.0_sp, 'IEEE_POSITIVE_ZERO')))
+    call test%assert_true(is_finite(special_value(1.0_sp, 'IEEE_NEGATIVE_ZERO')))
     ! TODO: fix this, it fails in gfortran debug (option "-ffpe-trap=zero,overflow,underflow")
-    @assertEqual(special_value(1.0_sp, 'IEEE_NEGATIVE_INF'), -special_value(1.0_sp, 'IEEE_POSITIVE_INF'))
-    @assertEqual(special_value(1.0_sp, 'IEEE_NEGATIVE_DENORMAL'), -special_value(1.0_sp, 'IEEE_POSITIVE_DENORMAL'))
-    @assertEqual(special_value(1.0_sp, 'IEEE_NEGATIVE_NORMAL'), -special_value(1.0_sp, 'IEEE_POSITIVE_NORMAL'))
-    @assertEqual(special_value(1.0_sp, 'IEEE_NEGATIVE_ZERO'), -special_value(1.0_sp, 'IEEE_POSITIVE_ZERO'))
-    @assertEqual(abs(special_value(1.0_sp, 'IEEE_POSITIVE_ZERO')), 0.0_sp)
-    @assertEqual(abs(special_value(1.0_sp, 'IEEE_NEGATIVE_ZERO')), 0.0_sp)
+    call test%assert_equal(special_value(1.0_sp, 'IEEE_NEGATIVE_INF'), -special_value(1.0_sp, 'IEEE_POSITIVE_INF'))
+    call test%assert_equal(special_value(1.0_sp, 'IEEE_NEGATIVE_DENORMAL'), -special_value(1.0_sp, 'IEEE_POSITIVE_DENORMAL'))
+    call test%assert_equal(special_value(1.0_sp, 'IEEE_NEGATIVE_NORMAL'), -special_value(1.0_sp, 'IEEE_POSITIVE_NORMAL'))
+    call test%assert_equal(special_value(1.0_sp, 'IEEE_NEGATIVE_ZERO'), -special_value(1.0_sp, 'IEEE_POSITIVE_ZERO'))
+    call test%assert_equal(abs(special_value(1.0_sp, 'IEEE_POSITIVE_ZERO')), 0.0_sp)
+    call test%assert_equal(abs(special_value(1.0_sp, 'IEEE_NEGATIVE_ZERO')), 0.0_sp)
 
     ! -----------------------------------------------------
     ! Cumsum
     ! double precision
     dat1(:) = 1.0_dp
     dat2    = cumsum(dat1)
-    @assertEqual(dat2(1),1.0_dp, tolerance=tt)
-    @assertEqual(dat2(nn),real(nn,dp), tolerance=tt)
+    call test%assert_close(dat2(1), 1.0_dp, tt)
+    call test%assert_close(dat2(nn), real(nn,dp), tt)
     ! single precision
     sat1(:) = 2.0_sp
     sat2    = cumsum(sat1)
-    @assertEqual(sat2(1),2.0_sp, tolerance=real(tt, sp))
-    @assertEqual(sat2(nn),real(2*nn,sp), tolerance=real(tt, sp))
+    call test%assert_close(sat2(1), 2.0_sp, real(tt, sp))
+    call test%assert_close(sat2(nn), real(2*nn,sp), real(tt, sp))
     ! integer
     iat1(:) = 3
     iat2    = cumsum(iat1)
-    @assertEqual(iat2(1),3)
-    @assertEqual(iat2(nn),3*nn)
+    call test%assert_equal(iat2(1), 3)
+    call test%assert_equal(iat2(nn), 3*nn)
     ! complex
     cat1(:) = (1.0_dp,1.0_dp)
     cat2    = cumsum(cat1)
-    @assertEqual(real(cat2(1)),1.0_dp, tolerance=tt)
-    @assertEqual(aimag(cat2(nn)),real(nn,dp), tolerance=tt)
+    call test%assert_close(real(cat2(1), dp), 1.0_dp, tt)
+    call test%assert_close(aimag(cat2(nn)), real(nn,dp), tt)
 
     ! -----------------------------------------------------
     ! Range
@@ -547,17 +555,17 @@ contains
     dat1(:) = 1.0_dp
     dat2    = cumsum(dat1)
     dat1    = arange(real(nn,dp))
-    @assertEqual(dat1,dat2, tolerance=tt)
+    call test%assert_close(dat1, dat2, tt)
     ! single precision
     sat1(:) = 2.0_dp
     sat2    = cumsum(sat1)
     sat1    = arange(real(nn,sp)) * 2.0_sp
-    @assertEqual(sat1,sat2, tolerance=real(tt, sp))
+    call test%assert_close(sat1, sat2, real(tt, sp))
     ! integer
     iat1(:) = 1
     iat2    = cumsum(iat1) - 2
     iat1    = arange(-1,nn-2)
-    @assertEqual(iat1,iat2)
+    call test%assert_equal(iat1, iat2)
     ! allocatable out
     adat1 = arange(real(nn,dp))
 
@@ -566,16 +574,16 @@ contains
     ! double precision
     dat1   = arange(real(nn,dp))
     dat2   = linspace(1.0_dp,real(nn,dp),nn)
-    @assertEqual(dat1,dat2, tolerance=tt)
+    call test%assert_close(dat2, dat1, tt)
     ! single precision
     sat1   = arange(real(nn,sp))/real(nn,sp)
     sat2   = linspace(0.01_sp,1.0_sp,nn)
-    @assertEqual(sat1,sat2, tolerance=real(tt, sp))
+    call test%assert_close(sat2, sat1, real(tt, sp))
     ! integer
     iat1(:) = 3
     iat2    = cumsum(iat1)
     iat1    = linspace(3,3*nn,nn)
-    @assertEqual(iat1,iat2)
+    call test%assert_equal(iat2, iat1)
 
     ! -----------------------------------------------------
     ! unpack_chunkwise
@@ -584,7 +592,7 @@ contains
     allocate(dalloc(5), lalloc(10))
     dalloc = [ 0.1_dp, 5.5_dp, 10.1_dp, 50.5_dp, 200.1_dp ]
     lalloc = [ .false., .true., .false., .false., .false., .false., .true., .true., .true., .true. ]
-    @assertEqual(unpack_chunkwise(dalloc, lalloc, a_dp, 2_i8), unpack(dalloc, lalloc, a_dp))
+    call test%assert_equal(unpack_chunkwise(dalloc, lalloc, a_dp, 2_i8), unpack(dalloc, lalloc, a_dp))
     deallocate(lalloc, dalloc)
 
   end subroutine test_utils
@@ -600,4 +608,4 @@ contains
   ! deallocate(dalloc_i1, lalloc, ralloc_i1)
   ! isgood = isgood .and. (compare)
 
-end module test_mo_utils
+end program test_mo_utils

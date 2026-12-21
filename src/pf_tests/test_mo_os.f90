@@ -1,31 +1,34 @@
-module test_mo_os
+program test_mo_os
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind, only: i4
-  use mo_os
+  use mo_os, only: check_path_exists, check_path_isfile, check_path_isdir, path_splitext, path_split, &
+    path_basename, path_dirname, path_root, path_stem, path_ext, path_isabs, path_isroot, path_join, path_normpath, &
+    path_abspath, get_cwd, change_dir, path_as_posix, path_as_windows, path_as_native, curdir, pardir, devnull
 
   implicit none
 
-  private
-
-  public :: test_exists
-  public :: test_isfile
-  public :: test_isdir
-  public :: test_splitext
-  public :: test_split
-  public :: test_isabs
-  public :: test_join
-  public :: test_normpath
-  public :: test_abspath
-  public :: test_change_dir
-  public :: test_posix
-  public :: test_windows
-  public :: test_native
+  type(test_suite) :: suite
+  call suite%run('exists', test_exists)
+  call suite%run('isfile', test_isfile)
+  call suite%run('isdir', test_isdir)
+  call suite%run('splitext', test_splitext)
+  call suite%run('split', test_split)
+  call suite%run('isabs', test_isabs)
+  call suite%run('join', test_join)
+  call suite%run('normpath', test_normpath)
+  call suite%run('abspath', test_abspath)
+  call suite%run('change_dir', test_change_dir)
+  call suite%run('posix', test_posix)
+  call suite%run('windows', test_windows)
+  call suite%run('native', test_native)
+  call suite%finish()
 
 contains
 
-  @test
-  subroutine test_exists()
+  !> \brief Check whether files and directories exist.
+  subroutine test_exists(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     logical :: r1, r2, r3, r4, r5, r6
 
@@ -36,17 +39,18 @@ contains
     call check_path_exists('./files_withtypo/.', verbose=.false., answer=r5)
     call check_path_exists('./empty_withtypo.txt', verbose=.false., answer=r6)
 
-    @assertTrue(r1)
-    @assertTrue(r2)
-    @assertTrue(r3)
-    @assertFalse(r4)
-    @assertFalse(r5)
-    @assertFalse(r6)
+    call test%assert_true(r1, './files/empty.txt')
+    call test%assert_true(r2, './files')
+    call test%assert_true(r3, './files/.')
+    call test%assert_false(r4, 'xxx')
+    call test%assert_false(r5, './files_withtypo/.')
+    call test%assert_false(r6, './empty_withtypo.txt')
 
   end subroutine test_exists
 
-  @test
-  subroutine test_isfile()
+  !> \brief Distinguish files from directories and missing paths.
+  subroutine test_isfile(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     logical :: r1, r3, r4, r5, r6
 
@@ -56,16 +60,17 @@ contains
     call check_path_isfile('../files/.', verbose=.false., answer=r5)
     call check_path_isfile('./empty.txt', verbose=.false., answer=r6)
 
-    @assertTrue(r1)
-    @assertFalse(r3)
-    @assertFalse(r4)
-    @assertFalse(r5)
-    @assertFalse(r6)
+    call test%assert_true(r1, './files/empty.txt')
+    call test%assert_false(r3, '../pf_tests')
+    call test%assert_false(r4, '../pf_tests/')
+    call test%assert_false(r5, '../files/.')
+    call test%assert_false(r6, './empty.txt')
 
   end subroutine test_isfile
 
-  @test
-  subroutine test_isdir()
+  !> \brief Distinguish directories from files and missing paths.
+  subroutine test_isdir(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     logical :: r1, r2, r3, r4, r5, r6
 
@@ -76,17 +81,18 @@ contains
     call check_path_isdir('./files/empty.txt', verbose=.false., answer=r5)
     call check_path_isdir('./pf_tests', verbose=.false., answer=r6)
 
-    @assertTrue(r1)
-    @assertTrue(r2)
-    @assertTrue(r3)
-    @assertFalse(r4)
-    @assertFalse(r5)
-    @assertFalse(r6)
+    call test%assert_true(r1, './files/.')
+    call test%assert_true(r2, './files/')
+    call test%assert_true(r3, './files')
+    call test%assert_false(r4, '../../README')
+    call test%assert_false(r5, './files/empty.txt')
+    call test%assert_false(r6, './pf_tests')
 
   end subroutine test_isdir
 
-  @test
-  subroutine test_splitext()
+  !> \brief Split filename extensions from paths.
+  subroutine test_splitext(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     character(len=100) :: root1, root2, root3, root4
     character(len=100) :: ext1, ext2, ext3, ext4
@@ -96,19 +102,20 @@ contains
     call path_splitext('../../README',root3,ext3)
     call path_splitext('a\b.txt',root4,ext4)
 
-    @assertEqual(trim(root1), './files/namelist')
-    @assertEqual(trim(ext1), '.txt')
-    @assertEqual(trim(root2), './.')
-    @assertEqual(trim(ext2), '')
-    @assertEqual(trim(root3), '../../README')
-    @assertEqual(trim(ext3), '')
-    @assertEqual(trim(root4), 'a/b')
-    @assertEqual(trim(ext4), '.txt')
+    call test%assert_equal(trim(root1), './files/namelist')
+    call test%assert_equal(trim(ext1), '.txt')
+    call test%assert_equal(trim(root2), './.')
+    call test%assert_equal(trim(ext2), '')
+    call test%assert_equal(trim(root3), '../../README')
+    call test%assert_equal(trim(ext3), '')
+    call test%assert_equal(trim(root4), 'a/b')
+    call test%assert_equal(trim(ext4), '.txt')
 
   end subroutine test_splitext
 
-  @test
-  subroutine test_split()
+  !> \brief Split paths into directory and filename components.
+  subroutine test_split(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     character(len=100) :: path, stem, ext, root
     character(len=100) :: head1, head2, head3, head4
@@ -120,93 +127,102 @@ contains
     call path_split('file.txt', head3, tail3)
     call path_split('C:\tmp\file.txt', head4, tail4)
 
-    @assertEqual('/home/user/Desktop', head1)
-    @assertEqual('file.txt', tail1)
-    @assertEqual('/home/user/Desktop', head2)
-    @assertEqual('', tail2)
-    @assertEqual('', head3)
-    @assertEqual('file.txt', tail3)
-    @assertEqual('C:/tmp', head4)
-    @assertEqual('file.txt', tail4)
+    call test%assert_equal(head1, '/home/user/Desktop')
+    call test%assert_equal(tail1, 'file.txt')
+    call test%assert_equal(head2, '/home/user/Desktop')
+    call test%assert_equal(tail2, '')
+    call test%assert_equal(head3, '')
+    call test%assert_equal(tail3, 'file.txt')
+    call test%assert_equal(head4, 'C:/tmp')
+    call test%assert_equal(tail4, 'file.txt')
 
     tail1 = path_basename(path)
     head1 = path_dirname(path)
-    @assertEqual('/home/user/Desktop', head1)
-    @assertEqual('file.txt', tail1)
+    call test%assert_equal(head1, '/home/user/Desktop')
+    call test%assert_equal(tail1, 'file.txt')
 
     ! other splitting routines
     root = path_root(path)
     stem = path_stem(path)
     ext = path_ext(path)
 
-    @assertEqual('/home/user/Desktop/file', root)
-    @assertEqual('file', stem)
-    @assertEqual('.txt', ext)
+    call test%assert_equal(root, '/home/user/Desktop/file')
+    call test%assert_equal(stem, 'file')
+    call test%assert_equal(ext, '.txt')
 
 
   end subroutine test_split
 
-  @test
-  subroutine test_isabs()
+  !> \brief Recognize absolute paths and filesystem roots.
+  subroutine test_isabs(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
-    @assertTrue(path_isabs("/a"))
-    @assertTrue(path_isabs("C:/"))
-    @assertTrue(path_isabs("C:/tmp"))
-    @assertTrue(path_isabs("//server/share"))
-    @assertFalse(path_isabs("C:"))
-    @assertFalse(path_isabs("a"))
-    @assertFalse(path_isabs(""))
-    @assertTrue(path_isroot("C:/"))
-    @assertFalse(path_isroot("C:"))
-    @assertFalse(path_isroot("C:/tmp"))
+    call test%assert_true(path_isabs("/a"))
+    call test%assert_true(path_isabs("C:/"))
+    call test%assert_true(path_isabs("C:/tmp"))
+    call test%assert_true(path_isabs("//server/share"))
+    call test%assert_false(path_isabs("C:"))
+    call test%assert_false(path_isabs("a"))
+    call test%assert_false(path_isabs(""))
+    call test%assert_true(path_isroot("C:/"))
+    call test%assert_false(path_isroot("C:"))
+    call test%assert_false(path_isroot("C:/tmp"))
 
   end subroutine test_isabs
 
-  @test
-  subroutine test_join()
+  !> \brief Join path components and handle absolute components.
+  subroutine test_join(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
-    @assertEqual(path_join("/a"), "/a")
-    @assertEqual(path_join(["/a", "b ", "c "]), "/a/b/c")
-    @assertEqual(path_join("/a", "b", "c"), "/a/b/c")
-    @assertEqual(path_join(["/a/", "b  ", "c  "]), "/a/b/c")
-    @assertEqual(path_join("/a/", "b", "c"), "/a/b/c")
-    @assertEqual(path_join("/a", "b", "/c"), "/c")
-    @assertEqual(path_join(["/a", "b ", "/c"]), "/c")
-    @assertEqual(path_join("C:\tmp", "x"), "C:/tmp/x")
+    call test%assert_equal(path_join("/a"), "/a")
+    call test%assert_equal(path_join(["/a", "b ", "c "]), "/a/b/c")
+    call test%assert_equal(path_join("/a", "b", "c"), "/a/b/c")
+    call test%assert_equal(path_join(["/a/", "b  ", "c  "]), "/a/b/c")
+    call test%assert_equal(path_join("/a/", "b", "c"), "/a/b/c")
+    call test%assert_equal(path_join("/a", "b", "/c"), "/c")
+    call test%assert_equal(path_join(["/a", "b ", "/c"]), "/c")
+    call test%assert_equal(path_join("C:\tmp", "x"), "C:/tmp/x")
 
   end subroutine test_join
 
-  @test
-  subroutine test_normpath
+  !> \brief Normalize paths with redundant separators and segments.
+  subroutine test_normpath(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
-    @assertEqual(path_normpath('here/..'), ".")
-    @assertEqual(path_normpath('///../..'), "/")
-    @assertEqual(path_normpath('//../..'), "//")
-    @assertEqual(path_normpath('a//b'), "a/b")
-    @assertEqual(path_normpath('a/./b'), "a/b")
-    @assertEqual(path_normpath('a/b/'), "a/b")
-    @assertEqual(path_normpath('a/foo/../b//'), "a/b")
-    @assertEqual(path_normpath('a\foo\..\b'), "a/b")
-    @assertEqual(path_normpath('./.././..//'), "../..")
-    @assertEqual(path_normpath(''), ".")
+    call test%assert_equal(path_normpath('here/..'), ".")
+    call test%assert_equal(path_normpath('///../..'), "/")
+    call test%assert_equal(path_normpath('//../..'), "//")
+    call test%assert_equal(path_normpath('a//b'), "a/b")
+    call test%assert_equal(path_normpath('a/./b'), "a/b")
+    call test%assert_equal(path_normpath('a/b/'), "a/b")
+    call test%assert_equal(path_normpath('a/foo/../b//'), "a/b")
+    call test%assert_equal(path_normpath('a\foo\..\b'), "a/b")
+    call test%assert_equal(path_normpath('./.././..//'), "../..")
+    call test%assert_equal(path_normpath(''), ".")
 
   end subroutine test_normpath
 
-  @test
-  subroutine test_abspath
+  !> \brief Resolve paths relative to the working directory.
+  subroutine test_abspath(test)
+    use mo_os, only: max_path_len
+
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     character(len=max_path_len) :: cwd
 
     call get_cwd(cwd)
-    @assertEqual(path_abspath(curdir), trim(cwd))
-    @assertEqual(path_abspath(pardir), path_dirname(cwd))
-    @assertEqual(path_abspath("forces/.."), trim(cwd))
-    @assertEqual(path_abspath(cwd), trim(cwd))
+    call test%assert_equal(path_abspath(curdir), trim(cwd))
+    call test%assert_equal(path_abspath(pardir), path_dirname(cwd))
+    call test%assert_equal(path_abspath("forces/.."), trim(cwd))
+    call test%assert_equal(path_abspath(cwd), trim(cwd))
 
   end subroutine test_abspath
 
-  @test
-  subroutine test_change_dir
+  !> \brief Change and restore the working directory and report missing paths.
+  subroutine test_change_dir(test)
+    use mo_os, only: max_path_len
+
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     character(len=max_path_len) :: cwd, parent, cwd2, parent2, cwd_dir, cwd3, cwd4
     integer(i4) :: status
@@ -223,41 +239,44 @@ contains
     call get_cwd(cwd4)                           ! hope so
     call change_dir("path-does-not-exist", status=status, raise=.false., verbose=.false.)
 
-    @assertEqual(trim(cwd), trim(cwd2))
-    @assertEqual(trim(cwd), trim(cwd3))
-    @assertEqual(trim(cwd), trim(cwd4))
-    @assertEqual(trim(parent), trim(parent2))
-    @assertTrue(status /= 0)
+    call test%assert_equal(trim(cwd2), trim(cwd))
+    call test%assert_equal(trim(cwd3), trim(cwd))
+    call test%assert_equal(trim(cwd4), trim(cwd))
+    call test%assert_equal(trim(parent2), trim(parent))
+    call test%assert_true(status /= 0)
 
   end subroutine test_change_dir
 
-  @test
-  subroutine test_posix
+  !> \brief Convert paths to POSIX separators.
+  subroutine test_posix(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
-    @assertEqual(path_as_posix("\a\b"), "/a/b")
-    @assertEqual(path_as_posix("C:\tmp\x"), "C:/tmp/x")
-    @assertEqual(path_as_posix("\\server\share\x"), "//server/share/x")
+    call test%assert_equal(path_as_posix("\a\b"), "/a/b")
+    call test%assert_equal(path_as_posix("C:\tmp\x"), "C:/tmp/x")
+    call test%assert_equal(path_as_posix("\\server\share\x"), "//server/share/x")
 
   end subroutine test_posix
 
-  @test
-  subroutine test_windows
+  !> \brief Convert paths to Windows separators.
+  subroutine test_windows(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
-    @assertEqual(path_as_windows("/a/b"), "\a\b")
-    @assertEqual(path_as_windows("C:/tmp/x"), "C:\tmp\x")
-    @assertEqual(path_as_windows("//server/share/x"), "\\server\share\x")
+    call test%assert_equal(path_as_windows("/a/b"), "\a\b")
+    call test%assert_equal(path_as_windows("C:/tmp/x"), "C:\tmp\x")
+    call test%assert_equal(path_as_windows("//server/share/x"), "\\server\share\x")
 
   end subroutine test_windows
 
-  @test
-  subroutine test_native
+  !> \brief Convert paths to the platform-native separator.
+  subroutine test_native(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     if (devnull == "NUL") then
-      @assertEqual(path_as_native("/a/b"), "\a\b")
+      call test%assert_equal(path_as_native("/a/b"), "\a\b")
     else
-      @assertEqual(path_as_native("\a\b"), "/a/b")
+      call test%assert_equal(path_as_native("\a\b"), "/a/b")
     end if
 
   end subroutine test_native
 
-end module test_mo_os
+end program test_mo_os
