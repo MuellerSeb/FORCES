@@ -306,13 +306,13 @@ ctest --test-dir build --output-on-failure
 Run a single pFUnit suite with `ctest -R`, for example:
 
 ```bash
-ctest --test-dir build --output-on-failure -R '^test_mo_message$'
+ctest --test-dir build --output-on-failure -R '^test_mo_append$'
 ```
 
 If you only want to configure a subset of the pFUnit files, use `FORCES_TEST_GLOB`:
 
 ```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Debug -DFORCES_BUILD_TESTING=ON -DFORCES_TEST_GLOB='test_mo_message.pf'
+cmake -B build -DCMAKE_BUILD_TYPE=Debug -DFORCES_BUILD_TESTING=ON -DFORCES_TEST_GLOB='test_mo_append.pf'
 ```
 
 This is useful when iterating on one module or when you want to avoid configuring optional suites such as NetCDF- or optimization-related tests.

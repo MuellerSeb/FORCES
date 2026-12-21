@@ -1,16 +1,28 @@
-module test_mo_rng
+program test_mo_rng
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use, intrinsic :: ieee_arithmetic, only : ieee_is_finite
   use mo_kind, only : i4, i8, dp
   use mo_rng, only : get_timeseed, rng_state_size, rng_t
 
   implicit none
 
+  type(test_suite) :: suite
+  call suite%run('default_and_zero_state', test_default_and_zero_state)
+  call suite%run('stream_offsets', test_stream_offsets)
+  call suite%run('get_timeseed', test_get_timeseed)
+  call suite%run('seed_expansion_reference', test_seed_expansion_reference)
+  call suite%run('uniform_reference_sequence', test_uniform_reference_sequence)
+  call suite%run('uniform_checkpoint_continuation', test_uniform_checkpoint_continuation)
+  call suite%run('gaussian_checkpoint_continuation', test_gaussian_checkpoint_continuation)
+  call suite%run('ranges_and_seed_reproducibility', test_ranges_and_seed_reproducibility)
+  call suite%finish()
+
 contains
 
-  @test
-  subroutine test_default_and_zero_state()
+  !> \brief Check defaults and recovery from an invalid RNG state.
+  subroutine test_default_and_zero_state(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(rng_t) :: default_rng, restored, seeded
     integer(i8) :: invalid_state(rng_state_size)
@@ -24,14 +36,15 @@ contains
     call default_rng%normal(default_value)
     call restored%normal(restored_value)
     call seeded%normal(seeded_value)
-    @assertTrue(ieee_is_finite(default_value))
-    @assertEqual(seeded_value, default_value)
-    @assertEqual(seeded_value, restored_value)
+    call test%assert_true(ieee_is_finite(default_value))
+    call test%assert_equal(default_value, seeded_value)
+    call test%assert_equal(restored_value, seeded_value)
 
   end subroutine test_default_and_zero_state
 
-  @test
-  subroutine test_stream_offsets()
+  !> \brief Check the equivalence of offset and explicitly seeded streams.
+  subroutine test_stream_offsets(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(rng_t) :: base, offset, reference
     integer(i8) :: seed
@@ -44,13 +57,14 @@ contains
     call base%get_state(base_state)
     call offset%get_state(offset_state)
     call reference%get_state(reference_state)
-    @assertTrue(any(base_state(1 : 4) /= offset_state(1 : 4)))
-    @assertEqual(reference_state, offset_state)
+    call test%assert_true(any(base_state(1 : 4) /= offset_state(1 : 4)))
+    call test%assert_equal(offset_state, reference_state)
 
   end subroutine test_stream_offsets
 
-  @test
-  subroutine test_get_timeseed()
+  !> \brief Check ranges and spacing for time-based seeds.
+  subroutine test_get_timeseed(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     integer(i4) :: seed_i4, seeds_i4(2)
     integer(i8) :: seed_i8, seeds_i8(2)
@@ -61,15 +75,16 @@ contains
     call get_timeseed(seeds_i8)
     call get_timeseed(seeds_i4(:0))
     call get_timeseed(seeds_i8(:0))
-    @assertTrue(seed_i4 >= 0_i4 .and. seed_i4 < 86400000_i4)
-    @assertTrue(seed_i8 > 0_i8)
-    @assertEqual(1000_i4, seeds_i4(2) - seeds_i4(1))
-    @assertEqual(1000_i8, seeds_i8(2) - seeds_i8(1))
+    call test%assert_true(seed_i4 >= 0_i4 .and. seed_i4 < 86400000_i4)
+    call test%assert_true(seed_i8 > 0_i8)
+    call test%assert_equal(seeds_i4(2) - seeds_i4(1), 1000_i4)
+    call test%assert_equal(seeds_i8(2) - seeds_i8(1), 1000_i8)
 
   end subroutine test_get_timeseed
 
-  @test
-  subroutine test_seed_expansion_reference()
+  !> \brief Compare seed expansion to its reference state.
+  subroutine test_seed_expansion_reference(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(rng_t) :: rng
     integer(i8) :: state(rng_state_size)
@@ -80,13 +95,14 @@ contains
     call rng%initialize(1_i8)
     call rng%get_state(state)
 
-    @assertEqual(state(1 : 4), expected, message='SplitMix64 seed expansion should match the reference')
-    @assertEqual(state(5 : 6), [0_i8, 0_i8], message='Gaussian cache should start empty')
+    call test%assert_equal(state(1 : 4), expected, 'SplitMix64 seed expansion should match the reference')
+    call test%assert_equal(state(5 : 6), [0_i8, 0_i8], 'Gaussian cache should start empty')
 
   end subroutine test_seed_expansion_reference
 
-  @test
-  subroutine test_uniform_reference_sequence()
+  !> \brief Compare uniform draws to the reference sequence.
+  subroutine test_uniform_reference_sequence(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(rng_t) :: rng
     integer(i8), parameter :: expected(8) = [ &
@@ -101,13 +117,14 @@ contains
     do i = 1_i4, size(expected)
       call rng%uniform(value)
       expected_value = real(expected(i), dp) / 9007199254740992.0_dp
-      @assertEqual(value, expected_value, message='xoshiro256** uniform sequence should match the reference')
+      call test%assert_equal(value, expected_value, 'xoshiro256** uniform sequence should match the reference')
     end do
 
   end subroutine test_uniform_reference_sequence
 
-  @test
-  subroutine test_uniform_checkpoint_continuation()
+  !> \brief Check continuation of a restored uniform stream.
+  subroutine test_uniform_checkpoint_continuation(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(rng_t) :: rng
     integer(i8) :: checkpoint(rng_state_size)
@@ -125,13 +142,14 @@ contains
     call rng%set_state(checkpoint)
     do i = 1_i4, size(expected)
       call rng%uniform(actual)
-      @assertEqual(actual, expected(i), message='restored uniform stream should continue exactly')
+      call test%assert_equal(actual, expected(i), 'restored uniform stream should continue exactly')
     end do
 
   end subroutine test_uniform_checkpoint_continuation
 
-  @test
-  subroutine test_gaussian_checkpoint_continuation()
+  !> \brief Check continuation of a restored Gaussian cache.
+  subroutine test_gaussian_checkpoint_continuation(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(rng_t) :: rng
     integer(i8) :: state(rng_state_size), checkpoint(rng_state_size)
@@ -140,19 +158,20 @@ contains
     call rng%initialize(98765_i8)
     call rng%normal(first)
     call rng%get_state(state)
-    @assertEqual(state(5), 1_i8, message='first Gaussian draw should cache its paired value')
+    call test%assert_equal(state(5), 1_i8, 'first Gaussian draw should cache its paired value')
     call rng%get_state(checkpoint)
     call rng%normal(expected)
     call rng%get_state(state)
-    @assertEqual(state(5), 0_i8, message='second Gaussian draw should consume the cache')
+    call test%assert_equal(state(5), 0_i8, 'second Gaussian draw should consume the cache')
     call rng%set_state(checkpoint)
     call rng%normal(actual)
-    @assertEqual(actual, expected, message='restored Gaussian cache should continue exactly')
+    call test%assert_equal(actual, expected, 'restored Gaussian cache should continue exactly')
 
   end subroutine test_gaussian_checkpoint_continuation
 
-  @test
-  subroutine test_ranges_and_seed_reproducibility()
+  !> \brief Check seed reproducibility and output ranges.
+  subroutine test_ranges_and_seed_reproducibility(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(rng_t) :: rng_a, rng_b, rng_c
     integer(i8) :: state_a(rng_state_size), state_c(rng_state_size)
@@ -165,22 +184,22 @@ contains
     call rng_c%initialize(-1_i8)
     call rng_a%get_state(state_a)
     call rng_c%get_state(state_c)
-    @assertTrue(any(state_a(1 : 4) /= 0_i8), message='zero seed should produce a valid state')
-    @assertTrue(any(state_c(1 : 4) /= 0_i8), message='negative seed bits should produce a valid state')
+    call test%assert_true(any(state_a(1 : 4) /= 0_i8), 'zero seed should produce a valid state')
+    call test%assert_true(any(state_c(1 : 4) /= 0_i8), 'negative seed bits should produce a valid state')
 
     do i = 1_i4, 1000_i4
       call rng_a%uniform(a)
       call rng_b%uniform(b)
       call rng_c%uniform(c)
-      @assertEqual(a, b, message='equal seeds should reproduce the same sequence')
-      @assertTrue(a >= 0.0_dp .and. a < 1.0_dp, message='uniform draw should lie in [0,1)')
+      call test%assert_equal(a, b, 'equal seeds should reproduce the same sequence')
+      call test%assert_true(a >= 0.0_dp .and. a < 1.0_dp, 'uniform draw should lie in [0,1)')
     end do
-    @assertTrue(a /= c, message='different seeds should produce different streams')
+    call test%assert_true(a /= c, 'different seeds should produce different streams')
 
     call rng_a%normal(normal_value)
     normal_is_finite = normal_value == normal_value .and. abs(normal_value) <= huge(normal_value)
-    @assertTrue(normal_is_finite, message='Gaussian draw should be finite')
+    call test%assert_true(normal_is_finite, 'Gaussian draw should be finite')
 
   end subroutine test_ranges_and_seed_reproducibility
 
-end module test_mo_rng
+end program test_mo_rng

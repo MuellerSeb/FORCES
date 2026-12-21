@@ -1,6 +1,6 @@
-module test_mo_linfit
+program test_mo_linfit
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind,      only: i4, dp, sp
   use mo_linfit,    only: linfit
   use mo_message,   only: error_message
@@ -9,10 +9,17 @@ module test_mo_linfit
 
   integer(i4), parameter :: nn = 100
 
+  type(test_suite) :: suite
+  call suite%run('model_i_reference', test_model_i_reference)
+  call suite%run('linfit_dp', test_linfit_dp)
+  call suite%run('linfit_sp', test_linfit_sp)
+  call suite%finish()
+
 contains
 
-  @test
-  subroutine test_model_i_reference()
+  !> \brief Compare regression coefficients and uncertainties to an independent reference.
+  subroutine test_model_i_reference(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     ! Independent straight-line calculation: means 2.5 and 3.5, Sxx=5, Sxy=4, and RSS=1.8.
     real(dp), parameter :: x(4) = [1.0_dp, 2.0_dp, 3.0_dp, 4.0_dp]
     real(dp), parameter :: y(4) = [2.0_dp, 3.0_dp, 5.0_dp, 4.0_dp]
@@ -23,29 +30,30 @@ contains
     real(sp) :: fit_sp(4), a_sp, b_sp, siga_sp, sigb_sp, chi2_sp
 
     fit = linfit(x, y, a=a, b=b, siga=siga, sigb=sigb, chi2=chi2)
-    @assertEqual(expected, fit, tolerance=dp_tol)
-    @assertEqual(1.5_dp, a, tolerance=dp_tol)
-    @assertEqual(0.8_dp, b, tolerance=dp_tol)
-    @assertEqual(1.8_dp, chi2, tolerance=dp_tol)
-    @assertEqual(sqrt(1.35_dp), siga, tolerance=dp_tol)
-    @assertEqual(sqrt(0.18_dp), sigb, tolerance=dp_tol)
+    call test%assert_close(fit, expected, dp_tol)
+    call test%assert_close(a, 1.5_dp, dp_tol)
+    call test%assert_close(b, 0.8_dp, dp_tol)
+    call test%assert_close(chi2, 1.8_dp, dp_tol)
+    call test%assert_close(siga, sqrt(1.35_dp), dp_tol)
+    call test%assert_close(sigb, sqrt(0.18_dp), dp_tol)
 
     fit = linfit(x, y, sigb=sigb)
-    @assertEqual(expected, fit, tolerance=dp_tol)
-    @assertEqual(sqrt(0.18_dp), sigb, tolerance=dp_tol)
+    call test%assert_close(fit, expected, dp_tol)
+    call test%assert_close(sigb, sqrt(0.18_dp), dp_tol)
 
     fit_sp = linfit(real(x, sp), real(y, sp), a=a_sp, b=b_sp, siga=siga_sp, sigb=sigb_sp, chi2=chi2_sp)
-    @assertEqual(real(expected, sp), fit_sp, tolerance=sp_tol)
-    @assertEqual(1.5_sp, a_sp, tolerance=sp_tol)
-    @assertEqual(0.8_sp, b_sp, tolerance=sp_tol)
-    @assertEqual(1.8_sp, chi2_sp, tolerance=sp_tol)
-    @assertEqual(sqrt(1.35_sp), siga_sp, tolerance=sp_tol)
-    @assertEqual(sqrt(0.18_sp), sigb_sp, tolerance=sp_tol)
+    call test%assert_close(fit_sp, real(expected, sp), sp_tol)
+    call test%assert_close(a_sp, 1.5_sp, sp_tol)
+    call test%assert_close(b_sp, 0.8_sp, sp_tol)
+    call test%assert_close(chi2_sp, 1.8_sp, sp_tol)
+    call test%assert_close(siga_sp, sqrt(1.35_sp), sp_tol)
+    call test%assert_close(sigb_sp, sqrt(0.18_sp), sp_tol)
   end subroutine test_model_i_reference
 
   ! Double precision
-  @test
-  subroutine test_linfit_dp()
+  !> \brief Check double-precision regression for both models.
+  subroutine test_linfit_dp(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(dp), dimension(nn) :: xx, yy, yout
     real(dp)  :: a, b, a2, b2, siga, sigb, chi2
@@ -62,25 +70,26 @@ contains
     ! fit should be perfect
     yout = linfit(xx, yy, a=a2, b=b2, siga=siga, sigb=sigb, chi2=chi2, model2=model2)
     yout = yout
-    @assertGreaterThanOrEqual(100._dp*epsilon(1.0_dp), abs(a-a2), message= "a difference dp model1")
-    @assertGreaterThanOrEqual(100._dp*epsilon(1.0_dp), siga, message= "sigma a dp model1")
-    @assertGreaterThanOrEqual(100._dp*epsilon(1.0_dp), sigb, message= "sigma b dp model1")
-    @assertGreaterThanOrEqual(epsilon(1.0_dp), chi2, message= "chi-square dp model1")
+    call test%assert_true(abs(a-a2) <= 100._dp*epsilon(1.0_dp), "a difference dp model1")
+    call test%assert_true(siga <= 100._dp*epsilon(1.0_dp), "sigma a dp model1")
+    call test%assert_true(sigb <= 100._dp*epsilon(1.0_dp), "sigma b dp model1")
+    call test%assert_true(chi2 <= epsilon(1.0_dp), "chi-square dp model1")
 
     ! model II
     model2 = .true.
     yout = linfit(xx, yy, a=a2, b=b2, siga=siga, sigb=sigb, chi2=chi2, model2=model2)
     yout = yout
-    @assertGreaterThanOrEqual(100._dp*epsilon(1.0_dp), abs(a-a2), message= "a difference dp model2")
-    @assertGreaterThanOrEqual(1.0e-4*a, siga, message= "sigma a dp model2")
-    @assertGreaterThanOrEqual(1.0e-4*b, sigb, message= "sigma b dp model2")
-    @assertGreaterThanOrEqual(epsilon(1.0_dp), chi2, message= "chi-square dp model2")
+    call test%assert_true(abs(a-a2) <= 100._dp*epsilon(1.0_dp), "a difference dp model2")
+    call test%assert_true(siga <= 1.0e-4*a, "sigma a dp model2")
+    call test%assert_true(sigb <= 1.0e-4*b, "sigma b dp model2")
+    call test%assert_true(chi2 <= epsilon(1.0_dp), "chi-square dp model2")
 
   end subroutine test_linfit_dp
 
     ! Single precision
-  @test
-  subroutine test_linfit_sp()
+  !> \brief Check single-precision regression for both models.
+  subroutine test_linfit_sp(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(sp), dimension(nn) :: sxx, syy, syout
     real(sp)  :: sa, sb, sa2, sb2, ssiga, ssigb, schi2
@@ -97,20 +106,20 @@ contains
     ! fit should be perfect
     syout = linfit(sxx, syy, a=sa2, b=sb2, siga=ssiga, sigb=ssigb, chi2=schi2, model2=model2)
     syout = syout
-    @assertGreaterThanOrEqual(100._sp*epsilon(1.0_sp), abs(sa-sa2), message= "diff a sp model1")
-    @assertGreaterThanOrEqual(100._sp*epsilon(1.0_sp), ssiga, message= "sigma a sp model1")
-    @assertGreaterThanOrEqual(100._sp*epsilon(1.0_sp), ssigb, message= "sigma b sp model1")
-    @assertGreaterThanOrEqual(epsilon(1.0_sp), schi2, message= "chi-square sp model1")
+    call test%assert_true(abs(sa-sa2) <= 100._sp*epsilon(1.0_sp), "diff a sp model1")
+    call test%assert_true(ssiga <= 100._sp*epsilon(1.0_sp), "sigma a sp model1")
+    call test%assert_true(ssigb <= 100._sp*epsilon(1.0_sp), "sigma b sp model1")
+    call test%assert_true(schi2 <= epsilon(1.0_sp), "chi-square sp model1")
 
     ! model II
     model2 = .true.
     syout = linfit(sxx, syy, a=sa2, b=sb2, siga=ssiga, sigb=ssigb, chi2=schi2, model2=model2)
     syout = syout
-    @assertGreaterThanOrEqual(100._sp*epsilon(1.0_sp), abs(sa-sa2), message= "doff a sp model2")
-    @assertGreaterThanOrEqual(1.0e-3*sa, ssiga, message= "sigma a sp model2")
-    @assertGreaterThanOrEqual(1.0e-3*sb, ssigb, message= "sigma b sp model2")
-    @assertGreaterThanOrEqual(epsilon(1.0_sp), schi2, message= "chi-square sp model2")
+    call test%assert_true(abs(sa-sa2) <= 100._sp*epsilon(1.0_sp), "doff a sp model2")
+    call test%assert_true(ssiga <= 1.0e-3*sa, "sigma a sp model2")
+    call test%assert_true(ssigb <= 1.0e-3*sb, "sigma b sp model2")
+    call test%assert_true(schi2 <= epsilon(1.0_sp), "chi-square sp model2")
 
   end subroutine test_linfit_sp
 
-end module test_mo_linfit
+end program test_mo_linfit
