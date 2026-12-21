@@ -50,8 +50,7 @@ include:
     rules: *full_matrix
     inputs: {toolchain: intel2023b, profile: native, mpi_toolchain: intel2023bMPI}
   - local: *compiler_template
-    # pFUnit documents a gFTL incompatibility with ifx 2026.1.
-    inputs: {toolchain: intel2026b, profile: debug-tests, mpi_toolchain: intel2026bMPI}
+    inputs: {toolchain: intel2026b, mpi_toolchain: intel2026bMPI}
   - local: *compiler_template
     inputs: {toolchain: nagfor72}
   - local: *compiler_template

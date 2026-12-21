@@ -1,4 +1,4 @@
-program unittest_cases
+program check_mo_unittest
   use, intrinsic :: iso_fortran_env, only: output_unit
   use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf
   use mo_kind, only: i1, i2, i4, i8, sp, dp
@@ -26,7 +26,7 @@ program unittest_cases
     call suite%run('precondition', precondition)
     call suite%run('passing checks', passing_checks)
   case default
-    error stop 'unittest_cases expects pass or fail'
+    error stop 'check_mo_unittest expects pass or fail'
   end select
   call suite%finish()
 
@@ -143,4 +143,4 @@ contains
     call test%assert_true(.false., 'Unexpected dependent check')
   end subroutine precondition
 
-end program unittest_cases
+end program check_mo_unittest

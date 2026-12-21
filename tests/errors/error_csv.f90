@@ -1,4 +1,4 @@
-program csv_cases
+program error_csv
   use mo_csv, only: csv_table, CSV_ERR_HEADER
   use mo_kind, only: i4
 
@@ -25,4 +25,4 @@ program csv_cases
   case default
     stop 2
   end select
-end program csv_cases
+end program error_csv

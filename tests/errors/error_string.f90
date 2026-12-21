@@ -1,4 +1,4 @@
-program string_cases
+program error_string
   use mo_kind, only: dp
   use mo_string, only: string
 
@@ -20,4 +20,4 @@ program string_cases
   case default
     stop 2
   end select
-end program string_cases
+end program error_string

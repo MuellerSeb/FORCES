@@ -76,8 +76,8 @@ API documentation and example source listings.
 | [Release notes](doc/CHANGELOG.md) | Changes between releases. |
 
 Repository workflows and coding conventions are recorded in
-[AGENTS.md](AGENTS.md). Development and test commands live in the developer guide;
-normal library builds do not require pFUnit.
+[AGENTS.md](AGENTS.md). See the [developer guide](doc/development-guide.md#running-tests)
+for test and coverage commands.
 
 ## License <!--! {#license-overview} -->
 

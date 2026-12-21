@@ -51,7 +51,6 @@ cmake_dependent_option(FORCES_OpenMP_LINK_PUBLIC
 option(FORCES_ENABLE_HEAP_ARRAYS
   "Place compiler-generated Fortran arrays on the heap when supported." OFF)
 set(FORCES_EXE "" CACHE FILEPATH "Path to an executable linking against forces.")
-set(FORCES_TEST_GLOB "*.pf" CACHE STRING "Globbing expression for pFUnit tests to run.")
 set(LOG_TRACE "AUTO" CACHE STRING "Control log trace level (AUTO (debug - ON), ON, OFF)")
 set_property(CACHE LOG_TRACE PROPERTY STRINGS AUTO ON OFF)
 set(LOG_DEBUG "AUTO" CACHE STRING "Control log debug level (AUTO (release - OFF), ON, OFF)")
@@ -117,7 +116,7 @@ if(FORCES_TESTING_ENABLED)
       EXECUTABLE_ARGS --output-on-failure
       DEPENDENCIES ${LIB_NAME}
       EXCLUDE "tests/*" "${CMAKE_CURRENT_BINARY_DIR}/*"
-      # Exclusions may match nothing (pFUnit sources are not instrumented).
+      # Exclusions may match nothing because only the library is instrumented.
       # LCOV_ARGS also reach reset/merge/filter commands, so omit capture-only flags.
       # GNU Fortran can map distinct functions to overlapping source lines.
       # Retain their original counters instead of applying LCOV consistency checks.
