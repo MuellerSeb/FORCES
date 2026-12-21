@@ -32,7 +32,8 @@ contains
     call test%assert_equal(dat2, dat1)
     dat2 = dat1(10:1:-1)
     call mrgrnk(dat2, ii)
-    call test%assert_equal(dat2(ii), dat1)
+    ! Materialize indexed sections for compilers that require contiguous assertion inputs.
+    call test%assert_equal([dat2(ii)], dat1)
     ! sort aliases
     dat1 = (/ 1., 2., 3., 4., 5., 6., 7., 8., 9., 10. /)
     dat2 = dat1(10:1:-1)
@@ -40,7 +41,7 @@ contains
     call test%assert_equal(dat2, dat1)
     dat2 = dat1(10:1:-1)
     ii = sort_index(dat2)
-    call test%assert_equal(dat2(ii), dat1)
+    call test%assert_equal([dat2(ii)], dat1)
  
     ! median
     call test%assert_equal(omedian(dat1), 5.5_dp)
@@ -66,7 +67,7 @@ contains
     call test%assert_equal(sat2, sat1)
     sat2 = sat1(10:1:-1)
     call mrgrnk(sat2, ii)
-    call test%assert_equal(sat2(ii), sat1)
+    call test%assert_equal([sat2(ii)], sat1)
     ! sort aliases
     sat1 = (/ 1., 2., 3., 4., 5., 6., 7., 8., 9., 10. /)
     sat2 = sat1(10:1:-1)
@@ -74,7 +75,7 @@ contains
     call test%assert_equal(sat2, sat1)
     sat2 = sat1(10:1:-1)
     ii = sort_index(sat2)
-    call test%assert_equal(sat2(ii), sat1)
+    call test%assert_equal([sat2(ii)], sat1)
 
     ! median
     call test%assert_equal(omedian(sat1), 5.5_sp)
