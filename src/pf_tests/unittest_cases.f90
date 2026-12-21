@@ -37,6 +37,7 @@ contains
     type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer(i4), parameter :: integers(4) = [1_i4, -1_i4, 3_i4, -1_i4]
     real(dp), parameter :: reals(4) = [1.125_dp, 0.0_dp, -3.125_dp, 0.0_dp]
+    integer(i4) :: matrix(4,2)
     integer(i4) :: empty_integers(0)
     real(dp) :: empty_reals(0)
     real(sp) :: infinity
@@ -45,10 +46,10 @@ contains
     mask = [.false., .true., .false., .true.]
     call test%assert_true(.true.)
     call test%assert_false(.false.)
-    ! Intel Classic 19.1 requires explicit copies of strided assertion inputs.
-    call test%assert_all([mask(2::2)])
+    ! Pass strided sections as expressions so the assertions retain their shape.
+    call test%assert_all((mask(2::2)))
     call test%assert_all(empty_mask)
-    call test%assert_none([mask(::2)])
+    call test%assert_none((mask(::2)))
     call test%assert_none(empty_mask)
     call test%assert_any(mask)
     call test%assert_any(.true.)
@@ -57,7 +58,9 @@ contains
     call test%assert_equal([-7_i1, -7_i1], -7_i1)
     call test%assert_equal(reshape([1_i2, 2_i2], [1, 2]), reshape([1_i2, 2_i2], [1, 2]))
     call test%assert_equal(42_i4, 42_i4)
-    call test%assert_equal([integers(::2)], [1_i4, 3_i4])
+    call test%assert_equal((integers(::2)), [1_i4, 3_i4])
+    matrix = reshape([integers, 5_i4, -1_i4, 7_i4, -1_i4], [4,2])
+    call test%assert_equal((matrix(::2,:)), reshape([1_i4, 3_i4, 5_i4, 7_i4], [2,2]), 'Strided matrix shape')
     call test%assert_equal(empty_integers, empty_integers)
     call test%assert_equal(reshape([1_i4, 1_i4], [1, 1, 2]), 1_i4)
     call test%assert_equal(empty_integers, 0_i4)
@@ -68,7 +71,7 @@ contains
     call test%assert_equal([-0.0_dp, 0.0_dp], 0.0_dp)
     call test%assert_close([0.875_sp, 1.125_sp], 1.0_sp, 0.125_sp)
     call test%assert_close(1.125_dp, 1.0_dp, 0.125_dp)
-    call test%assert_close([reals(::2)], [1.0_dp, -3.0_dp], 0.125_dp, 'Inclusive elementwise tolerance')
+    call test%assert_close((reals(::2)), [1.0_dp, -3.0_dp], 0.125_dp, 'Inclusive elementwise tolerance')
     call test%assert_close(reshape(reals, [2, 2]), reshape(reals, [2, 2]), 0.0_dp)
     call test%assert_close(reshape([1.125_dp, 0.875_dp], [2, 1]), 1.0_dp, 0.125_dp)
     call test%assert_close(empty_reals, empty_reals, 0.0_dp)
