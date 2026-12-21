@@ -1,15 +1,20 @@
-module test_mo_orderpack_parallel
+program test_mo_orderpack_parallel
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind,      only: i4, dp
   use mo_orderpack, only: indmed
 
   implicit none
 
+  type(test_suite) :: suite
+  call suite%run('orderpack_indmed_parallel', test_orderpack_indmed_parallel)
+  call suite%finish()
+
 contains
 
-  @test
-  subroutine test_orderpack_indmed_parallel()
+  !> \brief Find median indices concurrently.
+  subroutine test_orderpack_indmed_parallel(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     integer(i4), parameter :: ncases = 128_i4
     real(dp) :: dat(5, ncases)
@@ -31,8 +36,8 @@ contains
     end do
     !$omp end parallel do
 
-    @assertTrue(all(idx == 3_i4))
+    call test%assert_equal(idx, 3_i4, 'Median index for each input column')
 
   end subroutine test_orderpack_indmed_parallel
 
-end module test_mo_orderpack_parallel
+end program test_mo_orderpack_parallel

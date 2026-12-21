@@ -1,28 +1,29 @@
-module test_mo_glob
-  use funit
+program test_mo_glob
+  use mo_unittest, only: test_case, test_suite
   use mo_glob, only: glob_match
 
   implicit none
 
-  private
-
-  public :: test_glob
+  type(test_suite) :: suite
+  call suite%run('glob', test_glob)
+  call suite%finish()
 
 contains
 
-  @test
-  subroutine test_glob()
+  !> \brief Check wildcard matching.
+  subroutine test_glob(test)
     implicit none
-    @assertTrue(glob_match('dag', 'dag'))
-    @assertFalse(glob_match('dag', 'dagger'))
-    @assertTrue(glob_match('dag*', 'dagger'))
-    @assertTrue(glob_match('*dag', 'rockdag'))
-    @assertTrue(glob_match('*dag*', 'rockdagger'))
-    @assertTrue(glob_match('d?g', 'dig'))
-    @assertTrue(glob_match('*d?g*', 'rockdigger'))
-    @assertFalse(glob_match('d?g', 'ding'))
-    @assertTrue(glob_match('d*?g', 'doing'))
-    @assertFalse(glob_match('d*?g', 'dg'))
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    call test%assert_true(glob_match('dag', 'dag'))
+    call test%assert_false(glob_match('dag', 'dagger'))
+    call test%assert_true(glob_match('dag*', 'dagger'))
+    call test%assert_true(glob_match('*dag', 'rockdag'))
+    call test%assert_true(glob_match('*dag*', 'rockdagger'))
+    call test%assert_true(glob_match('d?g', 'dig'))
+    call test%assert_true(glob_match('*d?g*', 'rockdigger'))
+    call test%assert_false(glob_match('d?g', 'ding'))
+    call test%assert_true(glob_match('d*?g', 'doing'))
+    call test%assert_false(glob_match('d*?g', 'dg'))
   end subroutine test_glob
 
-end module test_mo_glob
+end program test_mo_glob

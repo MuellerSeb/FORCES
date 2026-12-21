@@ -1,6 +1,6 @@
-module test_mo_nml
+program test_mo_nml
   
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind, only: i4
   use mo_nml, only: open_nml, close_nml, position_nml, nunitnml, POSITIONED, MISSING
 
@@ -10,26 +10,33 @@ module test_mo_nml
   character(len=*), parameter :: nfile = './files/namelist.txt'
   integer(i4) :: stat
 
+  type(test_suite) :: suite
+  call suite%run('nml', test_nml)
+  call suite%run('position_nml_records', test_position_nml_records)
+  call suite%finish()
+
 contains
 
-  @test
-  subroutine test_nml()
+  !> \brief Open, locate, and close groups in a namelist file.
+  subroutine test_nml(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
   
     call open_nml(nfile, nnml)
     call position_nml('name1', unit=nnml, first=.true., status=stat)
-    @assertEqual(stat, 0)
+    call test%assert_equal(stat, 0)
     call position_nml('name2', unit=nnml, status=stat)
     !call position_nml('kkkk', unit=nnml)
-    @assertEqual(stat, 0)
+    call test%assert_equal(stat, 0)
     call position_nml('name3', unit=nnml, first=.true., status=stat)
-    @assertEqual(POSITIONED, stat)
+    call test%assert_equal(stat, POSITIONED)
     call close_nml()
-    @assertEqual(-1, nunitnml)
+    call test%assert_equal(nunitnml, -1)
 
   end subroutine test_nml
 
-  @test
-  subroutine test_position_nml_records()
+  !> \brief Check exact group names and positioning across records.
+  subroutine test_position_nml_records(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer :: unit, value
     integer(i4) :: result
     namelist /mixed/ value
@@ -40,22 +47,34 @@ contains
     write(unit, '(a)') repeat(' ', 510) // '&MIXED value=22 /'
 
     call position_nml('mIxEd', unit=unit, status=result)
-    @assertEqual(POSITIONED, result)
+    call test%assert_equal(result, POSITIONED)
+    if (result /= POSITIONED) then
+      close(unit)
+      return
+    end if
     read(unit, nml=mixed)
-    @assertEqual(11, value)
+    call test%assert_equal(value, 11)
 
     call position_nml('mixed', unit=unit, status=result, first=.false.)
-    @assertEqual(POSITIONED, result)
+    call test%assert_equal(result, POSITIONED)
+    if (result /= POSITIONED) then
+      close(unit)
+      return
+    end if
     read(unit, nml=mixed)
-    @assertEqual(22, value)
+    call test%assert_equal(value, 22)
 
     call position_nml('mixed', unit=unit, status=result, first=.false.)
-    @assertEqual(MISSING, result)
+    call test%assert_equal(result, MISSING)
     call position_nml('mixed', unit=unit, status=result, first=.true.)
-    @assertEqual(POSITIONED, result)
+    call test%assert_equal(result, POSITIONED)
+    if (result /= POSITIONED) then
+      close(unit)
+      return
+    end if
     read(unit, nml=mixed)
-    @assertEqual(11, value)
+    call test%assert_equal(value, 11)
     close(unit)
   end subroutine test_position_nml_records
   
-end module test_mo_nml
+end program test_mo_nml
