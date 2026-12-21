@@ -33,6 +33,26 @@ add_test(NAME test_mo_unittest
 if(PFUNIT_FOUND)
   set(pfunit_suffix ".pf")
   file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
+  # Keep the renamed suites in pFUnit until their Fortran conversion.
+  foreach(suite
+      test_mo_corr
+      test_mo_glob
+      test_mo_integrate
+      test_mo_polynomial
+      test_mo_spatial_index
+      test_mo_spatialsimilarity)
+    configure_file("${suite}.f90" "${suite}.pf" COPYONLY)
+    foreach(pattern IN LISTS FORCES_TEST_GLOB)
+      if(IS_ABSOLUTE "${pattern}")
+        file(RELATIVE_PATH pattern "${CMAKE_CURRENT_SOURCE_DIR}" "${pattern}")
+      endif()
+      file(GLOB renamed_tests "${CMAKE_CURRENT_BINARY_DIR}/${pattern}")
+      if("${CMAKE_CURRENT_BINARY_DIR}/${suite}.pf" IN_LIST renamed_tests)
+        list(APPEND testsourcefiles "${CMAKE_CURRENT_BINARY_DIR}/${suite}.pf")
+        break()
+      endif()
+    endforeach()
+  endforeach()
   if (NOT FORCES_WITH_OPTIMIZATION)
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_anneal.pf$")
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_dds.pf$")
