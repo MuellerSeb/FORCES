@@ -1,6 +1,6 @@
-module test_mo_sce
+program test_mo_sce
 
-  use funit
+  use mo_unittest, only: test_case, test_suite
   use mo_kind, only: i4, i8, dp
   use mo_sce, only: sce
   use mo_opt_functions, only: ackley, griewank
@@ -11,20 +11,28 @@ module test_mo_sce
 
   implicit none
 
+  type(test_suite) :: suite
+  call suite%run('sce_ackley', test_sce_ackley)
+  call suite%run('sce_griewank', test_sce_griewank)
+  call suite%run('sce_griewank_parallel', test_sce_griewank_parallel)
+  call suite%finish()
+
 contains
 
-  @test
-  subroutine test_sce_ackley()
+  !> \brief Check SCE convergence and restart with the Ackley function.
+  subroutine test_sce_ackley(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(function_optimizee) :: objective
 
     objective%func_pointer => ackley
-    call check_sce(objective, 30_i4, 2_i4, 0.02_dp, 'sce_ackley.restart', run_parallel=.false.)
+    call check_sce(test, objective, 30_i4, 2_i4, 0.02_dp, 'sce_ackley.restart', run_parallel=.false.)
 
   end subroutine test_sce_ackley
 
-  @test
-  subroutine test_sce_griewank()
+  !> \brief Check SCE convergence and restart with the Griewank function.
+  subroutine test_sce_griewank(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(function_optimizee) :: objective
 #ifdef MPI
@@ -37,36 +45,41 @@ contains
     if (.not. initialized) call MPI_Init()
 #endif
 
-    call check_sce(objective, 3_i4, 2_i4, 0.04_dp, 'sce_griewank.restart', run_parallel=.false.)
+    call check_sce(test, objective, 3_i4, 2_i4, 0.04_dp, 'sce_griewank.restart', run_parallel=.false.)
 
 #ifdef MPI
-    call check_sce(objective, 3_i4, 2_i4, 0.04_dp, 'sce_griewank_mpi.restart', run_parallel=.false., comm=MPI_COMM_SELF)
+    call check_sce(test, objective, 3_i4, 2_i4, 0.04_dp, 'sce_griewank_mpi.restart', &
+      run_parallel=.false., comm=MPI_COMM_SELF)
     if (.not. initialized) call MPI_Finalize()
 #endif
 
   end subroutine test_sce_griewank
 
-  @test
-  subroutine test_sce_griewank_parallel()
+  !> \brief Check parallel SCE convergence with the Griewank function.
+  subroutine test_sce_griewank_parallel(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     type(function_optimizee) :: objective
 
     objective%func_pointer => griewank
-    call check_sce(objective, 3_i4, 4_i4, 0.08_dp, 'sce_griewank_parallel.restart', run_parallel=.true.)
+    call check_sce(test, objective, 3_i4, 4_i4, 0.08_dp, 'sce_griewank_parallel.restart', run_parallel=.true.)
 
   end subroutine test_sce_griewank_parallel
 
-  subroutine check_sce(objective, n, complexes, target_cost, checkpoint, run_parallel &
+  !> \brief Check minimization and, for serial evaluation, checkpoint restart.
+  subroutine check_sce(test, objective, n, complexes, target_cost, checkpoint, run_parallel &
 #ifdef MPI
       , comm &
 #endif
       )
 
-    type(function_optimizee), intent(inout) :: objective
-    integer(i4), intent(in) :: n, complexes
-    real(dp), intent(in) :: target_cost
-    character(*), intent(in) :: checkpoint
-    logical, intent(in) :: run_parallel
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    type(function_optimizee), intent(inout) :: objective !< Objective function and state.
+    integer(i4), intent(in) :: n !< Number of parameters.
+    integer(i4), intent(in) :: complexes !< Number of SCE complexes.
+    real(dp), intent(in) :: target_cost !< Upper bound for the returned cost.
+    character(*), intent(in) :: checkpoint !< Name of the restart file.
+    logical, intent(in) :: run_parallel !< Enable parallel objective evaluation.
 #ifdef MPI
     type(MPI_Comm), optional, intent(in) :: comm !< MPI worker communicator for this test
 #endif
@@ -95,11 +108,12 @@ contains
         parallel=run_parallel, bestf=bestf, neval=neval, history=history)
 
     ! Both test functions have a global minimum of zero.
-    @assertTrue(bestf < target_cost, message='SCE should approach the global minimum')
-    @assertTrue(all(opt >= prange(:,1) .and. opt <= prange(:,2)))
-    @assertEqual(objective%evaluate(opt), bestf, tolerance=tolerance)
-    @assertTrue(neval > complexes * (2*n+1) .and. neval <= max_evals)
-    @assertEqual(neval, size(history, kind=i8))
+    call test%assert_true(bestf < target_cost, 'SCE should approach the global minimum')
+    call test%assert_true(all(opt >= prange(:,1) .and. opt <= prange(:,2)))
+    call test%assert_close(bestf, objective%evaluate(opt), tolerance, 'Cost at the returned optimum')
+    call test%assert_true(neval > complexes * (2*n+1) .and. neval <= max_evals)
+    call test%assert_true(allocated(history), 'SCE history was allocated')
+    if (allocated(history)) call test%assert_equal(size(history, kind=i8), neval)
 
     ! Parallel evaluation order can vary between otherwise identical runs.
     if (run_parallel) return
@@ -110,11 +124,12 @@ contains
 #endif
         bestf=resumed_bestf, neval=resumed_neval, history=resumed_history)
 
-    @assertEqual(neval, resumed_neval)
-    @assertEqual(bestf, resumed_bestf, tolerance=tolerance)
-    @assertEqual(opt, resumed_opt, tolerance=tolerance)
-    @assertEqual(history, resumed_history, tolerance=tolerance)
+    call test%assert_equal(resumed_neval, neval)
+    call test%assert_close(resumed_bestf, bestf, tolerance)
+    call test%assert_close(resumed_opt, opt, tolerance)
+    call test%assert_true(allocated(resumed_history), 'Resumed SCE history was allocated')
+    if (allocated(resumed_history) .and. allocated(history)) call test%assert_close(resumed_history, history, tolerance)
 
   end subroutine check_sce
 
-end module test_mo_sce
+end program test_mo_sce

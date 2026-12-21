@@ -106,8 +106,10 @@ spec:
     - >-
       cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Debug
       -DFORCES_BUILD_TESTING=ON -DFORCES_WITH_MPI=ON
-      '-DFORCES_TEST_GLOB=test_mo_dds.pf;test_mo_sce.pf;test_mo_logging.pf;test_mo_message.pf;test_mo_forces_message.pf'
-    - cmake --build "$BUILD_DIR" --parallel 4
+      -DCMAKE_DISABLE_FIND_PACKAGE_PFUNIT=ON
+    - >-
+      cmake --build "$BUILD_DIR" --parallel 4 --target
+      test_mo_dds test_mo_sce test_mo_logging test_mo_message test_mo_forces_message
     # Single-rank Open MPI tests only need the loopback transport.
     - >-
       OMPI_MCA_pml=ob1 OMPI_MCA_btl=self
