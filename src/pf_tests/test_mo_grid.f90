@@ -1,5 +1,5 @@
-module test_mo_grid
-  use funit
+program test_mo_grid
+  use mo_unittest, only: test_case, test_suite
   use mo_grid, only: grid_t, data_t, cartesian, spherical, top_down, bottom_up, area_full, area_count, &
     dist_latlon, is_z_axis, write_ascii_grid, read_ascii_grid, data_from_var
   use mo_spatial_index, only: spatial_index_t
@@ -10,106 +10,107 @@ module test_mo_grid
   use mo_grid_helper, only: connected_mask
   implicit none
 
-  private
-
-  public :: test_grid
-  public :: test_grid_destroy
-  public :: test_axes_and_extent
-  public :: test_mask_ids_and_pack
-  public :: test_border_mask
-  public :: test_connected_mask
-  public :: test_polygon_mask
-  public :: test_copy_to
-  public :: test_fill_ids
-  public :: test_gen_id_map
-  public :: test_area_and_periodicity
-  public :: test_is_matching
-  public :: test_gap_masks
-  public :: test_closest_cell_and_distance
-  public :: test_closest_cell_exact_cartesian_batch
-  public :: test_closest_cell_exact_sparse_rows
-  public :: test_closest_cell_exact_spherical
-  public :: test_closest_cell_regular_cartesian_boundaries
-  public :: test_closest_cell_regular_spherical_boundaries
-  public :: test_closest_cell_regular_periodic_sparse
-  public :: test_closest_cell_regular_spherical_reference
-  public :: test_closest_cell_exact_aux_batch
-  public :: test_closest_cell_exact_wide_grid
-  public :: test_build_spatial_index
-  public :: test_in_cell
-  public :: test_closest_cell_by_axes
-  public :: test_closest_cell_by_axes_boundaries
-  public :: test_closest_cell_by_axes_top_down
-  public :: test_closest_cell_by_axes_spherical
-  public :: test_closest_cell_by_axes_wide_grid
-  public :: test_aux_vertices_and_bounds
-  public :: test_data_container_move_and_deallocate
-  public :: test_gen_grid_variants
-  public :: test_pack_unpack_variants
-  public :: test_upscale_and_file_io
-  public :: test_periodic_and_cover_checks
-  public :: test_ascii_roundtrip
-  public :: test_netcdf_helpers
-
-  public :: test_integer_offset_helpers
-  public :: test_offset_derivation
-  public :: test_offset_aux_directions
-  public :: test_derivation_rectangles
-  public :: test_derivation_crop_aux
-  public :: test_derivation_padded_origins
-  public :: test_mask_extent
-  public :: test_periodic_derivation_rectangles
+  type(test_suite) :: suite
+  call suite%run('integer_offset_helpers', test_integer_offset_helpers)
+  call suite%run('offset_derivation', test_offset_derivation)
+  call suite%run('mask_extent', test_mask_extent)
+  call suite%run('derivation_rectangles', test_derivation_rectangles)
+  call suite%run('periodic_derivation_rectangles', test_periodic_derivation_rectangles)
+  call suite%run('derivation_crop_aux', test_derivation_crop_aux)
+  call suite%run('derivation_padded_origins', test_derivation_padded_origins)
+  call suite%run('offset_aux_directions', test_offset_aux_directions)
+  call suite%run('grid', test_grid)
+  call suite%run('axes_and_extent', test_axes_and_extent)
+  call suite%run('mask_ids_and_pack', test_mask_ids_and_pack)
+  call suite%run('border_mask', test_border_mask)
+  call suite%run('connected_mask', test_connected_mask)
+  call suite%run('polygon_mask', test_polygon_mask)
+  call suite%run('copy_to', test_copy_to)
+  call suite%run('fill_ids', test_fill_ids)
+  call suite%run('gen_id_map', test_gen_id_map)
+  call suite%run('area_and_periodicity', test_area_and_periodicity)
+  call suite%run('is_matching', test_is_matching)
+  call suite%run('gap_masks', test_gap_masks)
+  call suite%run('closest_cell_and_distance', test_closest_cell_and_distance)
+  call suite%run('closest_cell_exact_cartesian_batch', test_closest_cell_exact_cartesian_batch)
+  call suite%run('closest_cell_exact_sparse_rows', test_closest_cell_exact_sparse_rows)
+  call suite%run('closest_cell_exact_spherical', test_closest_cell_exact_spherical)
+  call suite%run('closest_cell_regular_cartesian_boundaries', test_closest_cell_regular_cartesian_boundaries)
+  call suite%run('closest_cell_regular_spherical_boundaries', test_closest_cell_regular_spherical_boundaries)
+  call suite%run('closest_cell_regular_periodic_sparse', test_closest_cell_regular_periodic_sparse)
+  call suite%run('closest_cell_regular_spherical_reference', test_closest_cell_regular_spherical_reference)
+  call suite%run('closest_cell_exact_aux_batch', test_closest_cell_exact_aux_batch)
+  call suite%run('closest_cell_exact_wide_grid', test_closest_cell_exact_wide_grid)
+  call suite%run('build_spatial_index', test_build_spatial_index)
+  call suite%run('in_cell', test_in_cell)
+  call suite%run('closest_cell_by_axes', test_closest_cell_by_axes)
+  call suite%run('closest_cell_by_axes_boundaries', test_closest_cell_by_axes_boundaries)
+  call suite%run('closest_cell_by_axes_top_down', test_closest_cell_by_axes_top_down)
+  call suite%run('closest_cell_by_axes_spherical', test_closest_cell_by_axes_spherical)
+  call suite%run('closest_cell_by_axes_wide_grid', test_closest_cell_by_axes_wide_grid)
+  call suite%run('aux_vertices_and_bounds', test_aux_vertices_and_bounds)
+  call suite%run('data_container_move_and_deallocate', test_data_container_move_and_deallocate)
+  call suite%run('gen_grid_variants', test_gen_grid_variants)
+  call suite%run('pack_unpack_variants', test_pack_unpack_variants)
+  call suite%run('upscale_and_file_io', test_upscale_and_file_io)
+  call suite%run('periodic_and_cover_checks', test_periodic_and_cover_checks)
+  call suite%run('ascii_roundtrip', test_ascii_roundtrip)
+  call suite%run('netcdf_helpers', test_netcdf_helpers)
+  call suite%run('grid_destroy', test_grid_destroy)
+  call suite%finish()
 
 contains
-  @test
-  subroutine test_integer_offset_helpers()
+  !> \brief Check integer offset helpers.
+  subroutine test_integer_offset_helpers(test)
     use mo_grid_helper, only: check_offset, coarse_ij, id_bounds, calculate_coarse_extent
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     integer(i4) :: shift(2), fd, cd, fj, cj, ci, xl, xu, yl, yu, nx, ny
     real(dp) :: xll, yll, h
 
     call check_offset([100.0_dp, 200.0_dp], [97.0_dp, 205.0_dp], 1.0_dp, shift)
-    @assertEqual(shift, [-3_i4, 5_i4])
+    call test%assert_equal(shift, [-3_i4, 5_i4])
     call check_offset([0.0_dp, 0.0_dp], [2.0_dp + 1.e-8_dp, -1.0_dp], 1.0_dp, shift)
-    @assertEqual(shift, [2_i4, -1_i4])
+    call test%assert_equal(shift, [2_i4, -1_i4])
     call check_offset([0.0_dp, 0.0_dp], &
       [real(huge(0_i4), dp), -real(huge(0_i4), dp) - 1.0_dp], 1.0_dp, shift)
-    @assertEqual(shift, [huge(0_i4), -huge(0_i4) - 1_i4])
+    call test%assert_equal(shift, [huge(0_i4), -huge(0_i4) - 1_i4])
     ! Values just beyond the endpoints can still round to a representable offset.
     call check_offset([0.0_dp, 0.0_dp], &
       [real(huge(0_i4), dp) + 0.25_dp, -real(huge(0_i4), dp) - 1.25_dp], 1.0_dp, shift, tol=0.25_dp)
-    @assertEqual(shift, [huge(0_i4), -huge(0_i4) - 1_i4])
+    call test%assert_equal(shift, [huge(0_i4), -huge(0_i4) - 1_i4])
     do fd = top_down, bottom_up
       do cd = top_down, bottom_up
         fj = 6_i4
         if (fd == top_down) fj = 1_i4
         call coarse_ij(4_i4, 5_i4, fj, fd, 6_i4, cd, 2_i4, ci, cj, [-1_i4, -2_i4])
-        @assertEqual(ci, 2_i4)
-        @assertEqual(cj, merge(2_i4, 1_i4, cd == bottom_up))
+        call test%assert_equal(ci, 2_i4)
+        call test%assert_equal(cj, merge(2_i4, 1_i4, cd == bottom_up))
         cj = merge(1_i4, 2_i4, cd == bottom_up)
         call id_bounds(4_i4, 1_i4, cj, cd, 2_i4, fd, 5_i4, 6_i4, xl, xu, yl, yu, [-1_i4, -2_i4])
-        @assertEqual([xl, xu], [1_i4, 3_i4])
+        call test%assert_equal([xl, xu], [1_i4, 3_i4])
         if (fd == bottom_up) then
-          @assertEqual([yl, yu], [1_i4, 2_i4])
+          call test%assert_equal([yl, yu], [1_i4, 2_i4])
         else
-          @assertEqual([yl, yu], [5_i4, 6_i4])
+          call test%assert_equal([yl, yu], [5_i4, 6_i4])
         end if
       end do
     end do
     call coarse_ij(4_i4, 2_i4, 1_i4, bottom_up, 1_i4, bottom_up, 1_i4, ci, cj, [2_i4, 0_i4])
-    @assertEqual(ci, 0_i4, message='negative coordinates require floor division')
+    call test%assert_equal(ci, 0_i4, 'negative coordinates require floor division')
     call id_bounds(4_i4, 5_i4, 1_i4, bottom_up, 2_i4, bottom_up, 5_i4, 6_i4, xl, xu, yl, yu, [-1_i4, -2_i4])
-    @assertEqual([xl, xu, yl, yu], [1_i4, 0_i4, 1_i4, 0_i4])
+    call test%assert_equal([xl, xu, yl, yu], [1_i4, 0_i4, 1_i4, 0_i4])
     call id_bounds(huge(0_i4), huge(0_i4), 1_i4, bottom_up, 1_i4, bottom_up, &
                    5_i4, 6_i4, xl, xu, yl, yu, [huge(0_i4), 0_i4])
-    @assertEqual([xl, xu, yl, yu], [1_i4, 0_i4, 1_i4, 0_i4])
+    call test%assert_equal([xl, xu, yl, yu], [1_i4, 0_i4, 1_i4, 0_i4])
     call calculate_coarse_extent(5_i4, 6_i4, 0.0_dp, 0.0_dp, 1.0_dp, 4.0_dp, &
                                  nx, ny, xll, yll, h, llcorner=[-1.0_dp,-2.0_dp])
-    @assertEqual([nx, ny], [2_i4, 2_i4])
-    @assertEqual([xll, yll, h], [-1.0_dp, -2.0_dp, 4.0_dp], tolerance=1.e-12_dp)
+    call test%assert_equal([nx, ny], [2_i4, 2_i4])
+    call test%assert_close([xll, yll, h], [-1.0_dp, -2.0_dp, 4.0_dp], 1.e-12_dp)
   end subroutine test_integer_offset_helpers
 
-  @test
-  subroutine test_offset_derivation()
+  !> \brief Check offset derivation.
+  subroutine test_offset_derivation(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: fine, coarse, plain, masked, refined, empty
     integer(i4) :: d, i, j, jb, dims(2)
     real(dp) :: corner(2)
@@ -125,20 +126,20 @@ contains
         end do
       end do
       coarse = fine%derive_grid(upscaling_factor=3_i4, llcorner=[99.0_dp,198.0_dp])
-      @assertEqual([coarse%nx, coarse%ny], [2_i4, 2_i4])
-      @assertEqual(fine%get_offset(coarse), [-1_i4, -2_i4])
-      @assertEqual(coarse%total_area(), fine%total_area(), tolerance=1.e-12_dp)
-      @assertEqual(coarse%lon(:,1), [101.0_dp, 103.5_dp], tolerance=1.e-12_dp)
+      call test%assert_equal([coarse%nx, coarse%ny], [2_i4, 2_i4])
+      call test%assert_equal(fine%get_offset(coarse), [-1_i4, -2_i4])
+      call test%assert_close(coarse%total_area(), fine%total_area(), 1.e-12_dp)
+      call test%assert_close(coarse%lon(:,1), [101.0_dp, 103.5_dp], 1.e-12_dp)
       jb = merge(1_i4, 2_i4, d == bottom_up)
-      @assertEqual(coarse%lat(1,jb), 200.5_dp, tolerance=1.e-12_dp)
-      @assertEqual(coarse%lat(1,3_i4-jb), 202.5_dp, tolerance=1.e-12_dp)
+      call test%assert_close(coarse%lat(1,jb), 200.5_dp, 1.e-12_dp)
+      call test%assert_close(coarse%lat(1,3_i4-jb), 202.5_dp, 1.e-12_dp)
       coarse = fine%derive_coarse_grid(3.0_dp, llcorner=[99.0_dp,198.0_dp], area_method=area_count)
-      @assertEqual(coarse%total_area(), fine%total_area(), tolerance=1.e-12_dp)
+      call test%assert_close(coarse%total_area(), fine%total_area(), 1.e-12_dp)
       coarse = fine%derive_coarse_grid(3.0_dp, llcorner=[99.0_dp,198.0_dp], area_method=area_full)
-      @assertEqual(coarse%total_area(), 36.0_dp, tolerance=1.e-12_dp)
+      call test%assert_close(coarse%total_area(), 36.0_dp, 1.e-12_dp)
       plain = fine%derive_coarse_grid(3.0_dp)
-      @assertEqual([plain%xllcorner, plain%yllcorner], [100.0_dp, 200.0_dp], tolerance=1.e-12_dp)
-      @assertEqual(plain%total_area(), fine%total_area(), tolerance=1.e-12_dp)
+      call test%assert_close([plain%xllcorner, plain%yllcorner], [100.0_dp, 200.0_dp], 1.e-12_dp)
+      call test%assert_close(plain%total_area(), fine%total_area(), 1.e-12_dp)
 
       mask = .false.
       do j = 2_i4, 3_i4
@@ -154,36 +155,37 @@ contains
         end do
       end do
       plain = masked%derive_fine_grid(1.0_dp)
-      @assertEqual([plain%nx, plain%ny], [10_i4, 10_i4], message='default derivation preserves source extent')
+      call test%assert_equal([plain%nx, plain%ny], [10_i4, 10_i4], 'default derivation preserves source extent')
       call masked%mask_extent(1.0_dp, dims, llcorner=corner)
       refined = masked%derive_grid(downscaling_factor=2_i4, llcorner=corner, dims=dims)
-      @assertEqual([refined%nx, refined%ny], [4_i4, 4_i4])
-      @assertEqual([refined%xllcorner, refined%yllcorner], [2.0_dp, 2.0_dp], tolerance=1.e-12_dp)
-      @assertTrue(all(refined%mask))
-      @assertEqual(refined%total_area(), masked%total_area(), tolerance=1.e-12_dp)
-      @assertEqual(refined%lon(:,1), [2.5_dp, 3.5_dp, 4.5_dp, 5.5_dp], tolerance=1.e-12_dp)
+      call test%assert_equal([refined%nx, refined%ny], [4_i4, 4_i4])
+      call test%assert_close([refined%xllcorner, refined%yllcorner], [2.0_dp, 2.0_dp], 1.e-12_dp)
+      call test%assert_true(all(refined%mask))
+      call test%assert_close(refined%total_area(), masked%total_area(), 1.e-12_dp)
+      call test%assert_close(refined%lon(:,1), [2.5_dp, 3.5_dp, 4.5_dp, 5.5_dp], 1.e-12_dp)
       jb = merge(1_i4, 4_i4, d == bottom_up)
-      @assertEqual(refined%lat(1,jb), 2.5_dp, tolerance=1.e-12_dp)
+      call test%assert_close(refined%lat(1,jb), 2.5_dp, 1.e-12_dp)
       call masked%mask_extent(4.0_dp, dims, llcorner=corner)
       coarse = masked%derive_coarse_grid(4.0_dp, llcorner=corner, dims=dims)
-      @assertEqual([coarse%nx, coarse%ny], [1_i4, 1_i4])
-      @assertEqual([coarse%xllcorner, coarse%yllcorner], [2.0_dp, 2.0_dp], tolerance=1.e-12_dp)
-      @assertEqual(coarse%total_area(), masked%total_area(), tolerance=1.e-12_dp)
+      call test%assert_equal([coarse%nx, coarse%ny], [1_i4, 1_i4])
+      call test%assert_close([coarse%xllcorner, coarse%yllcorner], [2.0_dp, 2.0_dp], 1.e-12_dp)
+      call test%assert_close(coarse%total_area(), masked%total_area(), 1.e-12_dp)
     end do
 
     call empty%init(3_i4, 2_i4, cellsize=2.0_dp, mask=reshape([(.false., i=1,6)], [3,2]))
     call empty%mask_extent(4.0_dp, dims)
     coarse = empty%derive_coarse_grid(4.0_dp, dims=dims)
-    @assertEqual([coarse%nx, coarse%ny], [2_i4, 1_i4])
-    @assertEqual(coarse%ncells, 0_i8)
+    call test%assert_equal([coarse%nx, coarse%ny], [2_i4, 1_i4])
+    call test%assert_equal(coarse%ncells, 0_i8)
     call empty%mask_extent(1.0_dp, dims)
     refined = empty%derive_fine_grid(1.0_dp, dims=dims)
-    @assertEqual([refined%nx, refined%ny], [6_i4, 4_i4])
-    @assertEqual(refined%ncells, 0_i8)
+    call test%assert_equal([refined%nx, refined%ny], [6_i4, 4_i4])
+    call test%assert_equal(refined%ncells, 0_i8)
   end subroutine test_offset_derivation
 
-  @test
-  subroutine test_mask_extent()
+  !> \brief Check mask extent.
+  subroutine test_mask_extent(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: source, target
     integer(i4) :: direction, mode, i, j, dims(2), expected_auto(2,4), expected_source(2,4), expected_fixed(2,4)
     real(dp) :: resolutions(4), corner(2)
@@ -211,26 +213,27 @@ contains
       end do
       do mode = 1_i4, 4_i4
         call source%mask_extent(resolutions(mode), dims)
-        @assertEqual(dims, expected_source(:,mode), message='without optional corners keep the source origin')
+        call test%assert_equal(dims, expected_source(:,mode), 'without optional corners keep the source origin')
         call source%mask_extent(resolutions(mode), dims, llcorner=corner)
-        @assertEqual(corner, [102.0_dp,202.0_dp], tolerance=1.e-12_dp, message='use the exact geographic mask bbox corner')
-        @assertEqual(dims, expected_auto(:,mode))
+        call test%assert_close(corner, [102.0_dp,202.0_dp], 1.e-12_dp, 'use the exact geographic mask bbox corner')
+        call test%assert_equal(dims, expected_auto(:,mode))
         target = source%derive_grid(target_resolution=resolutions(mode), dims=dims, llcorner=corner)
-        @assertEqual(target%total_area(), 8.0_dp, tolerance=1.e-12_dp, message='automatic mask sizing retains all active source cells')
-        @assertTrue(target%has_aux_coords(), message='automatic mask sizing supports auxiliary estimation including partial edges')
+        call test%assert_close(target%total_area(), 8.0_dp, 1.e-12_dp, 'automatic mask sizing retains all active source cells')
+        call test%assert_true(target%has_aux_coords(), &
+          'automatic mask sizing supports auxiliary estimation including partial edges')
         if (mode == 3_i4) then
-          @assertEqual(target%lon(3,1), 111.0_dp, tolerance=1.e-12_dp, message='partial edge coordinates use available source cells')
+          call test%assert_close(target%lon(3,1), 111.0_dp, 1.e-12_dp, 'partial edge coordinates use available source cells')
         end if
         call source%mask_extent(resolutions(mode), dims, origin=[98.0_dp,198.0_dp])
-        @assertEqual(dims, expected_fixed(:,mode))
+        call test%assert_equal(dims, expected_fixed(:,mode))
         corner = 0.0_dp
         call source%mask_extent(resolutions(mode), dims, llcorner=corner, origin=[98.0_dp,198.0_dp])
-        @assertEqual(corner, [98.0_dp,198.0_dp], tolerance=1.e-12_dp, message='an explicit origin overrides bbox estimation')
-        @assertEqual(dims, expected_fixed(:,mode))
+        call test%assert_close(corner, [98.0_dp,198.0_dp], 1.e-12_dp, 'an explicit origin overrides bbox estimation')
+        call test%assert_equal(dims, expected_fixed(:,mode))
       end do
       ! Alignment tolerance is expressed in fine cells, consistently with grid derivation.
       call source%mask_extent(4.0_dp, dims, origin=[102.00001_dp,202.0_dp], tol=1.e-4_dp)
-      @assertEqual(dims, [3_i4,2_i4])
+      call test%assert_equal(dims, [3_i4,2_i4])
 
       ! With inactive upper/right borders, helper sizing differs from default full-grid derivation.
       mask = .false.
@@ -240,33 +243,34 @@ contains
       call source%init(6_i4, 5_i4, xllcorner=100.0_dp, yllcorner=200.0_dp, cellsize=2.0_dp, &
                        mask=mask, y_direction=direction)
       call source%mask_extent(2.0_dp, dims)
-      @assertEqual(dims, [4_i4,3_i4], message='default helper origin retains inactive lower/left borders only')
+      call test%assert_equal(dims, [4_i4,3_i4], 'default helper origin retains inactive lower/left borders only')
       target = source%derive_coarse_grid(2.0_dp)
-      @assertEqual([target%nx,target%ny], [6_i4,5_i4], message='derivation without dims always covers the full source')
+      call test%assert_equal([target%nx,target%ny], [6_i4,5_i4], 'derivation without dims always covers the full source')
       call source%mask_extent(2.0_dp, dims, llcorner=corner)
-      @assertEqual(corner, [102.0_dp,202.0_dp], tolerance=1.e-12_dp)
-      @assertEqual(dims, [3_i4,2_i4])
+      call test%assert_close(corner, [102.0_dp,202.0_dp], 1.e-12_dp)
+      call test%assert_equal(dims, [3_i4,2_i4])
 
       mask = .false.
       call source%init(6_i4, 5_i4, xllcorner=100.0_dp, yllcorner=200.0_dp, cellsize=2.0_dp, &
                        mask=mask, y_direction=direction)
       do mode = 1_i4, 4_i4
         call source%mask_extent(resolutions(mode), dims)
-        @assertEqual(dims, expected_source(:,mode))
+        call test%assert_equal(dims, expected_source(:,mode))
         call source%mask_extent(resolutions(mode), dims, llcorner=corner)
-        @assertEqual(corner, [100.0_dp,200.0_dp], tolerance=1.e-12_dp, message='empty mask uses the full source corner')
-        @assertEqual(dims, expected_source(:,mode))
+        call test%assert_close(corner, [100.0_dp,200.0_dp], 1.e-12_dp, 'empty mask uses the full source corner')
+        call test%assert_equal(dims, expected_source(:,mode))
         call source%mask_extent(resolutions(mode), dims, origin=[98.0_dp,198.0_dp])
-        @assertEqual(dims, expected_fixed(:,mode))
+        call test%assert_equal(dims, expected_fixed(:,mode))
         call source%mask_extent(resolutions(mode), dims, llcorner=corner, origin=[98.0_dp,198.0_dp])
-        @assertEqual(corner, [98.0_dp,198.0_dp], tolerance=1.e-12_dp)
-        @assertEqual(dims, expected_fixed(:,mode))
+        call test%assert_close(corner, [98.0_dp,198.0_dp], 1.e-12_dp)
+        call test%assert_equal(dims, expected_fixed(:,mode))
       end do
     end do
   end subroutine test_mask_extent
 
-  @test
-  subroutine test_derivation_rectangles()
+  !> \brief Check derivation rectangles.
+  subroutine test_derivation_rectangles(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: source, target
     integer(i4) :: direction, mode, i, j, si, sj, source_j
     real(dp) :: resolution, x0, y0, sx0, sy0, overlap
@@ -307,43 +311,45 @@ contains
           end do
         end do
         expected_mask = expected_area > 0.0_dp
-        @assertEqual([target%nx,target%ny], [20_i4,18_i4])
-        @assertEqual([target%xllcorner,target%yllcorner], [2.0_dp,12.0_dp], tolerance=1.e-12_dp)
-        @assertEqual(target%mask, expected_mask)
-        @assertEqual(target%cell_area, pack(expected_area,expected_mask), tolerance=1.e-12_dp)
-        @assertEqual(target%total_area(), source%total_area(), tolerance=1.e-12_dp)
-        @assertFalse(target%has_aux_coords())
+        call test%assert_equal([target%nx,target%ny], [20_i4,18_i4])
+        call test%assert_close([target%xllcorner,target%yllcorner], [2.0_dp,12.0_dp], 1.e-12_dp)
+        call test%assert_equal(target%mask, expected_mask)
+        call test%assert_close(target%cell_area, pack(expected_area,expected_mask), 1.e-12_dp)
+        call test%assert_close(target%total_area(), source%total_area(), 1.e-12_dp)
+        call test%assert_false(target%has_aux_coords())
         if (mode == 3_i4) then
           target = source%derive_coarse_grid(resolution, llcorner=[2.0_dp,12.0_dp], &
             dims=[20_i4,18_i4], estimate_aux=.false., area_method=area_count)
-          @assertEqual(target%cell_area, pack(expected_area,expected_mask), tolerance=1.e-12_dp)
+          call test%assert_close(target%cell_area, pack(expected_area,expected_mask), 1.e-12_dp)
           target = source%derive_coarse_grid(resolution, llcorner=[2.0_dp,12.0_dp], &
             dims=[20_i4,18_i4], estimate_aux=.false., area_method=area_full)
-          @assertEqual(target%total_area(), real(count(expected_mask),dp)*resolution**2, tolerance=1.e-12_dp)
+          call test%assert_close(target%total_area(), real(count(expected_mask),dp)*resolution**2, 1.e-12_dp)
         end if
       end do
 
       target = source%derive_coarse_grid(4.0_dp, llcorner=[100.0_dp,100.0_dp], &
                                          dims=[3_i4,2_i4], estimate_aux=.false.)
-      @assertEqual(target%ncells, 0_i8, message='a disjoint coarse rectangle is entirely inactive')
-      @assertEqual(size(target%cell_area), 0)
+      call test%assert_equal(target%ncells, 0_i8, 'a disjoint coarse rectangle is entirely inactive')
+      call test%assert_equal(size(target%cell_area), 0)
       target = source%derive_fine_grid(1.0_dp, llcorner=[-100.0_dp,-100.0_dp], &
                                        dims=[3_i4,2_i4], estimate_aux=.false.)
-      @assertEqual(target%ncells, 0_i8, message='a disjoint fine rectangle is entirely inactive')
-      @assertEqual(size(target%cell_area), 0)
+      call test%assert_equal(target%ncells, 0_i8, 'a disjoint fine rectangle is entirely inactive')
+      call test%assert_equal(size(target%cell_area), 0)
       target = source%derive_grid(target_resolution=2.0_dp, llcorner=[12.0_dp,22.0_dp], &
                                   dims=[1_i4,1_i4], estimate_aux=.false., estimate_area=.false.)
-      @assertEqual([target%nx,target%ny], [1_i4,1_i4], message='explicit dimensions allow source cropping')
-      @assertFalse(allocated(target%cell_area))
+      call test%assert_equal([target%nx,target%ny], [1_i4,1_i4], 'explicit dimensions allow source cropping')
+      call test%assert_false(allocated(target%cell_area))
       target = source%derive_fine_grid(2.0_dp,llcorner=[12.0_dp,22.0_dp],dims=[1_i4,1_i4],estimate_aux=.false.)
-      @assertEqual([target%xllcorner,target%yllcorner], [12.0_dp,22.0_dp], tolerance=1.e-12_dp, message='fine-grid entrypoint retains its mapping convention at equal resolution')
-      @assertEqual(target%ncells, 1_i8)
-      @assertEqual(target%cell_area(1), 4.0_dp, tolerance=1.e-12_dp)
+      call test%assert_close([target%xllcorner,target%yllcorner], [12.0_dp,22.0_dp], 1.e-12_dp, &
+        'fine-grid entrypoint retains its mapping convention at equal resolution')
+      call test%assert_equal(target%ncells, 1_i8)
+      call test%assert_close(target%cell_area(1), 4.0_dp, 1.e-12_dp)
     end do
   end subroutine test_derivation_rectangles
 
-  @test
-  subroutine test_periodic_derivation_rectangles()
+  !> \brief Check periodic derivation rectangles.
+  subroutine test_periodic_derivation_rectangles(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: source, target
     integer(i4) :: direction, dims(2)
     real(dp) :: corner(2)
@@ -353,48 +359,49 @@ contains
       call source%init(12_i4, 2_i4, yllcorner=-30.0_dp, cellsize=30.0_dp, &
                        coordsys=spherical, y_direction=direction)
       target = source%derive_grid(upscaling_factor=2_i4)
-      @assertTrue(target%is_periodic())
-      @assertEqual([target%nx,target%ny], [6_i4,1_i4])
-      @assertEqual(target%total_area(), source%total_area(), tolerance=1.0_dp)
+      call test%assert_true(target%is_periodic())
+      call test%assert_equal([target%nx,target%ny], [6_i4,1_i4])
+      call test%assert_close(target%total_area(), source%total_area(), 1.0_dp)
       target = source%derive_grid(downscaling_factor=2_i4)
-      @assertTrue(target%is_periodic())
-      @assertEqual([target%nx,target%ny], [24_i4,4_i4])
-      @assertEqual(target%total_area(), source%total_area(), tolerance=1.0_dp)
+      call test%assert_true(target%is_periodic())
+      call test%assert_equal([target%nx,target%ny], [24_i4,4_i4])
+      call test%assert_close(target%total_area(), source%total_area(), 1.0_dp)
       target = source%derive_grid(target_resolution=30.0_dp)
-      @assertTrue(target%is_periodic())
-      @assertEqual([target%nx,target%ny], [12_i4,2_i4])
+      call test%assert_true(target%is_periodic())
+      call test%assert_equal([target%nx,target%ny], [12_i4,2_i4])
 
       target = source%derive_coarse_grid(60.0_dp, llcorner=[300.0_dp,-30.0_dp], dims=[1_i4,1_i4])
-      @assertFalse(target%is_periodic())
-      @assertTrue(all(target%mask))
-      @assertEqual(target%cell_area(1), 4.0_dp*source%cell_area(1), tolerance=1.0_dp)
+      call test%assert_false(target%is_periodic())
+      call test%assert_true(all(target%mask))
+      call test%assert_close(target%cell_area(1), 4.0_dp*source%cell_area(1), 1.0_dp)
       target = source%derive_fine_grid(15.0_dp, llcorner=[315.0_dp,-15.0_dp], dims=[3_i4,2_i4])
-      @assertFalse(target%is_periodic())
-      @assertTrue(all(target%mask))
+      call test%assert_false(target%is_periodic())
+      call test%assert_true(all(target%mask))
       target = source%derive_coarse_grid(60.0_dp, llcorner=[0.0_dp,-90.0_dp], &
                                          dims=[6_i4,2_i4], estimate_aux=.false.)
-      @assertTrue(target%is_periodic(), message='latitude padding remains supported')
-      @assertEqual(target%ncells, 6_i8)
+      call test%assert_true(target%is_periodic(), 'latitude padding remains supported')
+      call test%assert_equal(target%ncells, 6_i8)
       target = source%derive_fine_grid(15.0_dp, llcorner=[0.0_dp,-60.0_dp], &
                                        dims=[24_i4,6_i4], estimate_aux=.false.)
-      @assertTrue(target%is_periodic())
-      @assertEqual(target%ncells, 96_i8)
+      call test%assert_true(target%is_periodic())
+      call test%assert_equal(target%ncells, 96_i8)
 
       mask = .false.
       mask(11:12,:) = .true.
       call source%init(12_i4, 2_i4, yllcorner=-30.0_dp, cellsize=30.0_dp, &
                        coordsys=spherical, y_direction=direction, mask=mask)
       call source%mask_extent(60.0_dp, dims, llcorner=corner)
-      @assertEqual(corner, [300.0_dp,-30.0_dp], tolerance=1.e-12_dp)
-      @assertEqual(dims, [1_i4,1_i4])
+      call test%assert_close(corner, [300.0_dp,-30.0_dp], 1.e-12_dp)
+      call test%assert_equal(dims, [1_i4,1_i4])
       target = source%derive_coarse_grid(60.0_dp, llcorner=corner, dims=dims)
-      @assertFalse(target%is_periodic())
-      @assertEqual(target%total_area(), source%total_area(), tolerance=1.0_dp)
+      call test%assert_false(target%is_periodic())
+      call test%assert_close(target%total_area(), source%total_area(), 1.0_dp)
     end do
   end subroutine test_periodic_derivation_rectangles
 
-  @test
-  subroutine test_derivation_crop_aux()
+  !> \brief Check auxiliary coordinates on cropped derived grids.
+  subroutine test_derivation_crop_aux(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: source, target
     integer(i4) :: direction, i, j
 
@@ -409,16 +416,16 @@ contains
       end do
       source%cell_area = 2.0_dp
       call source%gen_coarse_grid(target, 2.0_dp, llcorner=[1.0_dp,1.0_dp], dims=[2_i4,1_i4])
-      @assertEqual(target%cell_area, [8.0_dp,8.0_dp], tolerance=1.e-12_dp, message='sum areas use only cropped source cells')
-      @assertEqual(target%lon(:,1), [2.0_dp,4.0_dp], tolerance=1.e-12_dp)
-      @assertEqual(target%lat(:,1), [2.0_dp,2.0_dp], tolerance=1.e-12_dp)
+      call test%assert_close(target%cell_area, [8.0_dp,8.0_dp], 1.e-12_dp, 'sum areas use only cropped source cells')
+      call test%assert_close(target%lon(:,1), [2.0_dp,4.0_dp], 1.e-12_dp)
+      call test%assert_close(target%lat(:,1), [2.0_dp,2.0_dp], 1.e-12_dp)
       target = source%derive_coarse_grid(2.0_dp, llcorner=[1.0_dp,1.0_dp], dims=[2_i4,1_i4], area_method=area_full)
-      @assertEqual(target%cell_area, [4.0_dp,4.0_dp], tolerance=1.e-12_dp)
+      call test%assert_close(target%cell_area, [4.0_dp,4.0_dp], 1.e-12_dp)
       target = source%derive_coarse_grid(2.0_dp, llcorner=[1.0_dp,1.0_dp], dims=[2_i4,1_i4], area_method=area_count)
-      @assertEqual(target%cell_area, [4.0_dp,4.0_dp], tolerance=1.e-12_dp)
+      call test%assert_close(target%cell_area, [4.0_dp,4.0_dp], 1.e-12_dp)
       target = source%derive_coarse_grid(2.0_dp,llcorner=[-4.0_dp,-4.0_dp],dims=[5_i4,4_i4],estimate_aux=.false.)
-      @assertFalse(target%has_aux_coords(), message='explicitly disabling aux estimation permits padding with source aux present')
-      @assertEqual(target%total_area(), 48.0_dp, tolerance=1.e-12_dp)
+      call test%assert_false(target%has_aux_coords(), 'explicitly disabling aux estimation permits padding with source aux present')
+      call test%assert_close(target%total_area(), 48.0_dp, 1.e-12_dp)
 
       call source%init(4_i4, 3_i4, cellsize=2.0_dp, y_direction=direction)
       allocate(source%lon(4,3),source%lat(4,3))
@@ -429,20 +436,21 @@ contains
         end do
       end do
       call source%gen_fine_grid(target, 1.0_dp, llcorner=[1.0_dp,1.0_dp], dims=[3_i4,2_i4])
-      @assertEqual(target%lon(:,1), [1.5_dp,2.5_dp,3.5_dp], tolerance=1.e-12_dp)
+      call test%assert_close(target%lon(:,1), [1.5_dp,2.5_dp,3.5_dp], 1.e-12_dp)
       do j = 1_i4, 2_i4
-        @assertEqual(target%lat(:,j), [(target%y_center(j),i=1,3)], tolerance=1.e-12_dp)
+        call test%assert_close(target%lat(:,j), [(target%y_center(j),i=1,3)], 1.e-12_dp)
       end do
-      @assertEqual(target%total_area(), 6.0_dp, tolerance=1.e-12_dp)
-      @assertFalse(source%has_aux_vertices())
+      call test%assert_close(target%total_area(), 6.0_dp, 1.e-12_dp)
+      call test%assert_false(source%has_aux_vertices())
       target = source%derive_fine_grid(1.0_dp,llcorner=[-4.0_dp,-4.0_dp],dims=[16_i4,14_i4],estimate_aux=.false.)
-      @assertFalse(target%has_aux_coords())
-      @assertEqual(target%total_area(), 48.0_dp, tolerance=1.e-12_dp)
+      call test%assert_false(target%has_aux_coords())
+      call test%assert_close(target%total_area(), 48.0_dp, 1.e-12_dp)
     end do
   end subroutine test_derivation_crop_aux
 
-  @test
-  subroutine test_derivation_padded_origins()
+  !> \brief Check derivation padded origins.
+  subroutine test_derivation_padded_origins(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: source, target
     integer(i4) :: direction, dims(2)
     logical :: empty_mask(4,3)
@@ -451,36 +459,37 @@ contains
     do direction = top_down, bottom_up
       call source%init(4_i4, 3_i4, cellsize=1.0_dp, y_direction=direction)
       target = source%derive_coarse_grid(2.0_dp, llcorner=[-6.0_dp,-4.0_dp], estimate_aux=.false.)
-      @assertEqual([target%xllcorner,target%yllcorner], [-6.0_dp,-4.0_dp], tolerance=1.e-12_dp)
-      @assertEqual(source%get_offset(target), [-6_i4,-4_i4])
-      @assertEqual([target%nx,target%ny], [5_i4,4_i4])
-      @assertEqual(target%total_area(), 12.0_dp, tolerance=1.e-12_dp)
-      @assertEqual(target%ncells, 4_i8)
-      @assertFalse(any(target%mask(1:3,:)))
+      call test%assert_close([target%xllcorner,target%yllcorner], [-6.0_dp,-4.0_dp], 1.e-12_dp)
+      call test%assert_equal(source%get_offset(target), [-6_i4,-4_i4])
+      call test%assert_equal([target%nx,target%ny], [5_i4,4_i4])
+      call test%assert_close(target%total_area(), 12.0_dp, 1.e-12_dp)
+      call test%assert_equal(target%ncells, 4_i8)
+      call test%assert_false(any(target%mask(1:3,:)))
 
       call source%init(4_i4, 3_i4, cellsize=2.0_dp, y_direction=direction)
       target = source%derive_fine_grid(1.0_dp, llcorner=[-6.0_dp,-4.0_dp], estimate_aux=.false.)
-      @assertEqual([target%xllcorner,target%yllcorner], [-6.0_dp,-4.0_dp], tolerance=1.e-12_dp)
-      @assertEqual(target%get_offset(source), [6_i4,4_i4])
-      @assertEqual([target%nx,target%ny], [14_i4,10_i4])
-      @assertEqual(target%ncells, 48_i8)
-      @assertEqual(target%total_area(), 48.0_dp, tolerance=1.e-12_dp)
-      @assertFalse(any(target%mask(1:6,:)))
+      call test%assert_close([target%xllcorner,target%yllcorner], [-6.0_dp,-4.0_dp], 1.e-12_dp)
+      call test%assert_equal(target%get_offset(source), [6_i4,4_i4])
+      call test%assert_equal([target%nx,target%ny], [14_i4,10_i4])
+      call test%assert_equal(target%ncells, 48_i8)
+      call test%assert_close(target%total_area(), 48.0_dp, 1.e-12_dp)
+      call test%assert_false(any(target%mask(1:6,:)))
 
       call source%init(4_i4, 3_i4, cellsize=2.0_dp, mask=empty_mask, y_direction=direction)
       call source%mask_extent(4.0_dp, dims, origin=[-8.0_dp,-8.0_dp])
       target = source%derive_coarse_grid(4.0_dp, llcorner=[-8.0_dp,-8.0_dp], dims=dims, estimate_aux=.false.)
-      @assertEqual([target%nx,target%ny], [4_i4,4_i4], message='empty masks retain full-source automatic bounds')
-      @assertEqual(target%ncells, 0_i8)
+      call test%assert_equal([target%nx,target%ny], [4_i4,4_i4], 'empty masks retain full-source automatic bounds')
+      call test%assert_equal(target%ncells, 0_i8)
       call source%mask_extent(1.0_dp, dims, origin=[-4.0_dp,-4.0_dp])
       target = source%derive_fine_grid(1.0_dp, llcorner=[-4.0_dp,-4.0_dp], dims=dims, estimate_aux=.false.)
-      @assertEqual([target%nx,target%ny], [12_i4,10_i4])
-      @assertEqual(target%ncells, 0_i8)
+      call test%assert_equal([target%nx,target%ny], [12_i4,10_i4])
+      call test%assert_equal(target%ncells, 0_i8)
     end do
   end subroutine test_derivation_padded_origins
 
-  @test
-  subroutine test_offset_aux_directions()
+  !> \brief Check auxiliary coordinates for both grid row orders.
+  subroutine test_offset_aux_directions(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: fine, coarse
     integer(i4) :: fd, cd, i, j
 
@@ -496,25 +505,26 @@ contains
         end do
         call fine%init(2_i4, 2_i4, xllcorner=1.0_dp, yllcorner=1.0_dp, cellsize=1.0_dp, y_direction=fd)
         call fine%downscale_aux_coords(coarse)
-        @assertEqual(fine%lon(:,1), [1.5_dp, 2.5_dp], tolerance=1.e-12_dp)
+        call test%assert_close(fine%lon(:,1), [1.5_dp, 2.5_dp], 1.e-12_dp)
         do j = 1_i4, 2_i4
-          @assertEqual(fine%lat(1,j), fine%y_center(j), tolerance=1.e-12_dp)
+          call test%assert_close(fine%lat(1,j), fine%y_center(j), 1.e-12_dp)
         end do
-        @assertFalse(coarse%has_aux_vertices(), message='temporary source vertices are released')
+        call test%assert_false(coarse%has_aux_vertices(), 'temporary source vertices are released')
       end do
     end do
   end subroutine test_offset_aux_directions
 
 
-  @test
-  subroutine test_grid()
+  !> \brief Round-trip grid geometry through NetCDF and ASCII files.
+  subroutine test_grid(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     implicit none
     type(grid_t) :: cgrid, fgrid, rgrid, agrid
     type(NcDataset) :: nc
     type(NcDimension) :: x_dim, y_dim
     type(NcVariable) :: var
-    real(dp) :: t=1.0E-5_dp
+    real(dp), parameter :: t = 1.0e-5_dp
     integer(i8) :: i
     real(dp), allocatable :: dummyv1(:), dummyv2(:), dummyv3(:), dummy1(:,:), dummy2(:,:), dummy3(:,:)
     logical, allocatable :: mask1(:,:)
@@ -553,49 +563,36 @@ contains
     call agrid%from_ascii_file("6x9.txt")
 
     ! correct reading from ascii
-    @assertEqual(rgrid%y_direction, bottom_up, message='before ascii bottom_up')
-    @assertEqual(agrid%y_direction, top_down, message='after ascii top_down')
-    @assertEqual(rgrid%ncells, agrid%ncells)
-    @assertEqual(rgrid%nx, agrid%nx)
-    @assertEqual(rgrid%ny, agrid%ny)
-    @assertEqual(rgrid%xllcorner, agrid%xllcorner, tolerance=t, message='ascii xllcorner compare')
-    @assertEqual(rgrid%yllcorner, agrid%yllcorner, tolerance=t, message='ascii yllcorner compare')
-    @assertEqual(rgrid%mask, flipped(agrid%mask, 2), message='mask compare after ascii write')
+    call test%assert_equal(rgrid%y_direction, bottom_up, 'before ascii bottom_up')
+    call test%assert_equal(agrid%y_direction, top_down, 'after ascii top_down')
+    call test%assert_equal(rgrid%ncells, agrid%ncells)
+    call test%assert_equal(rgrid%nx, agrid%nx)
+    call test%assert_equal(rgrid%ny, agrid%ny)
+    call test%assert_close(rgrid%xllcorner, agrid%xllcorner, t, 'ascii xllcorner compare')
+    call test%assert_close(rgrid%yllcorner, agrid%yllcorner, t, 'ascii yllcorner compare')
+    call test%assert_equal(rgrid%mask, flipped(agrid%mask, 2), 'mask compare after ascii write')
 
-    @assertEqual(fgrid%ncells, 45_i8)
-    @assertEqual(fgrid%nx, 6)
-    @assertEqual(fgrid%ny, 9)
-    @assertEqual(fgrid%xllcorner, cgrid%xllcorner, tolerance=t, message='xllcorner compare')
-    @assertEqual(fgrid%yllcorner, cgrid%yllcorner, tolerance=t, message='yllcorner compare')
+    call test%assert_equal(fgrid%ncells, 45_i8)
+    call test%assert_equal(fgrid%nx, 6)
+    call test%assert_equal(fgrid%ny, 9)
+    call test%assert_close(fgrid%xllcorner, cgrid%xllcorner, t, 'xllcorner compare')
+    call test%assert_close(fgrid%yllcorner, cgrid%yllcorner, t, 'yllcorner compare')
 
-    @assertEqual(rgrid%ncells, 5_i8)
-    @assertEqual(rgrid%nx, 2)
-    @assertEqual(rgrid%ny, 3)
-    @assertEqual(rgrid%xllcorner, cgrid%xllcorner)
-    @assertEqual(rgrid%yllcorner, cgrid%yllcorner)
+    call test%assert_equal(rgrid%ncells, 5_i8)
+    call test%assert_equal(rgrid%nx, 2)
+    call test%assert_equal(rgrid%ny, 3)
+    call test%assert_equal(rgrid%xllcorner, cgrid%xllcorner)
+    call test%assert_equal(rgrid%yllcorner, cgrid%yllcorner)
 
-    @assertTrue(rgrid%has_aux_coords())
-    @assertTrue(rgrid%has_aux_vertices())
-
-    ! @assertAll
-    ! @assertAny
-    ! @assertAssociated
-    ! @assertEqual
-    ! @assertFalse
-    ! @assertGreaterThan
-    ! @assertGreaterThanOrEqual
-    ! @assertLessThan
-    ! @assertLessThanOrEqual
-    ! @assertNone
-    ! @assertNotEqual
-    ! @assertSameShape
-    ! @assertRelativelyEqual
+    call test%assert_true(rgrid%has_aux_coords())
+    call test%assert_true(rgrid%has_aux_vertices())
 
   end subroutine test_grid
 
-  @test
-  subroutine test_axes_and_extent()
+  !> \brief Check axes and extent.
+  subroutine test_axes_and_extent(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp) :: x_min, x_max, y_min, y_max, x_size, y_size
     real(dp), allocatable :: ax(:), ay(:), xv(:), yv(:), xb(:,:), yb(:,:)
@@ -610,21 +607,24 @@ contains
     yb = grid%y_bounds()
     call grid%extent(x_min, x_max, y_min, y_max, x_size, y_size)
 
-    @assertEqual(ax, [11.0_dp, 13.0_dp, 15.0_dp], tolerance=1.0e-4_dp, message='x_axis centers')
-    @assertEqual(ay, [23.0_dp, 21.0_dp], tolerance=1.0e-4_dp, message='y_axis respects top_down')
-    @assertEqual(xv, [10.0_dp, 12.0_dp, 14.0_dp, 16.0_dp], tolerance=1.0e-4_dp, message='x_vertices')
-    @assertEqual(yv, [24.0_dp, 22.0_dp, 20.0_dp], tolerance=1.0e-4_dp, message='y_vertices follow direction')
-    @assertEqual(xb(1,:), [10.0_dp, 12.0_dp, 14.0_dp], tolerance=1.0e-4_dp, message='x_bounds lower edges')
-    @assertEqual(xb(2,:), [12.0_dp, 14.0_dp, 16.0_dp], tolerance=1.0e-4_dp, message='x_bounds upper edges')
-    @assertEqual(yb(1,:), [24.0_dp, 22.0_dp], tolerance=1.0e-4_dp, message='y_bounds lower edges (top_down)')
-    @assertEqual(yb(2,:), [22.0_dp, 20.0_dp], tolerance=1.0e-4_dp, message='y_bounds upper edges (top_down)')
-    @assertEqual([x_min, x_max, y_min, y_max, x_size, y_size], [10.0_dp, 16.0_dp, 20.0_dp, 24.0_dp, 6.0_dp, 4.0_dp], tolerance=1.0e-4_dp, message='extent values')
-    @assertFalse(grid%any_missing(), message='default mask has no missing cells')
+    call test%assert_close(ax, [11.0_dp, 13.0_dp, 15.0_dp], 1.0e-4_dp, 'x_axis centers')
+    call test%assert_close(ay, [23.0_dp, 21.0_dp], 1.0e-4_dp, 'y_axis respects top_down')
+    call test%assert_close(xv, [10.0_dp, 12.0_dp, 14.0_dp, 16.0_dp], 1.0e-4_dp, 'x_vertices')
+    call test%assert_close(yv, [24.0_dp, 22.0_dp, 20.0_dp], 1.0e-4_dp, 'y_vertices follow direction')
+    call test%assert_close((xb(1,:)), [10.0_dp, 12.0_dp, 14.0_dp], 1.0e-4_dp, 'x_bounds lower edges')
+    call test%assert_close((xb(2,:)), [12.0_dp, 14.0_dp, 16.0_dp], 1.0e-4_dp, 'x_bounds upper edges')
+    call test%assert_close((yb(1,:)), [24.0_dp, 22.0_dp], 1.0e-4_dp, 'y_bounds lower edges (top_down)')
+    call test%assert_close((yb(2,:)), [22.0_dp, 20.0_dp], 1.0e-4_dp, 'y_bounds upper edges (top_down)')
+    call test%assert_close([x_min, x_max, y_min, y_max, x_size, y_size], [10.0_dp, 16.0_dp, 20.0_dp, 24.0_dp, 6.0_dp, 4.0_dp], &
+      1.0e-4_dp, &
+      'extent values')
+    call test%assert_false(grid%any_missing(), 'default mask has no missing cells')
   end subroutine test_axes_and_extent
 
-  @test
-  subroutine test_mask_ids_and_pack()
+  !> \brief Check mask ids and pack.
+  subroutine test_mask_ids_and_pack(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     logical :: mask(3, 2)
     integer(i4), allocatable :: mat(:, :), unpacked(:, :)
@@ -634,25 +634,27 @@ contains
     mask = reshape([.true., .false., .true., .true., .true., .false.], [3, 2])
     call grid%init(nx=3, ny=2, cellsize=1.0_dp, mask=mask, y_direction=bottom_up)
 
-    @assertTrue(grid%has_mask(), message='mask is allocated')
-    @assertTrue(grid%any_missing(), message='missing cells tracked in mask')
+    call test%assert_true(grid%has_mask(), 'mask is allocated')
+    call test%assert_true(grid%any_missing(), 'missing cells tracked in mask')
     ids = grid%id_matrix()
-    @assertEqual(ids, reshape([1_i8, nodata_i8, 2_i8, 3_i8, 4_i8, nodata_i8], [3, 2]), message='id matrix respects mask')
+    call test%assert_equal(ids, reshape([1_i8, nodata_i8, 2_i8, 3_i8, 4_i8, nodata_i8], [3, 2]), 'id matrix respects mask')
 
-    @assertEqual(grid%cell_id([1_i4, 2_i4]), 3_i8)
-    @assertEqual(grid%cell_id([3_i4, 1_i4]), 2_i8)
+    call test%assert_equal(grid%cell_id([1_i4, 2_i4]), 3_i8)
+    call test%assert_equal(grid%cell_id([3_i4, 1_i4]), 2_i8)
 
     allocate(mat(3, 2))
     mat = reshape([1_i4, 2_i4, 3_i4, 4_i4, 5_i4, 6_i4], [3, 2])
     packed = grid%pack(mat)
-    @assertEqual(packed, [1_i4, 3_i4, 4_i4, 5_i4], message='packed values follow mask order')
+    call test%assert_equal(packed, [1_i4, 3_i4, 4_i4, 5_i4], 'packed values follow mask order')
     unpacked = grid%unpack(packed)
-    @assertEqual(unpacked, reshape([1_i4, nodata_i4, 3_i4, 4_i4, 5_i4, nodata_i4], [3, 2]), message='unpack inserts nodata for masked cells')
+    call test%assert_equal(unpacked, reshape([1_i4, nodata_i4, 3_i4, 4_i4, 5_i4, nodata_i4], [3, 2]), &
+      'unpack inserts nodata for masked cells')
   end subroutine test_mask_ids_and_pack
 
-  @test
-  subroutine test_border_mask()
+  !> \brief Check border mask.
+  subroutine test_border_mask(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: full_grid, hole_grid, sparse_grid, sph
     logical :: full(3, 3), hole(3, 3), sparse(3, 3), expected3(3, 3)
     logical :: sph_mask(4, 3), expected4(4, 3)
@@ -663,7 +665,7 @@ contains
     call full_grid%border_mask(border)
     expected3 = .true.
     expected3(2, 2) = .false.
-    @assertEqual(border, expected3, message='full Cartesian mask has only the inner cell off the border')
+    call test%assert_equal(border, expected3, 'full Cartesian mask has only the inner cell off the border')
 
     hole = .true.
     hole(2, 2) = .false.
@@ -671,7 +673,7 @@ contains
     call hole_grid%border_mask(border)
     expected3 = .true.
     expected3(2, 2) = .false.
-    @assertEqual(border, expected3, message='hole makes all active neighbors border cells')
+    call test%assert_equal(border, expected3, 'hole makes all active neighbors border cells')
 
     sparse = .false.
     sparse(2, 2) = .true.
@@ -679,7 +681,7 @@ contains
     call sparse_grid%border_mask(border)
     expected3 = .false.
     expected3(2, 2) = .true.
-    @assertEqual(border, expected3, message='isolated active cell is a border cell')
+    call test%assert_equal(border, expected3, 'isolated active cell is a border cell')
 
     sph_mask = .true.
     call sph%init(nx=4, ny=3, xllcorner=0.0_dp, yllcorner=-90.0_dp, cellsize=90.0_dp, &
@@ -688,12 +690,13 @@ contains
     expected4 = .false.
     expected4(:, 1) = .true.
     expected4(:, 3) = .true.
-    @assertEqual(border, expected4, message='periodic spherical grid wraps x-neighbors but keeps y borders')
+    call test%assert_equal(border, expected4, 'periodic spherical grid wraps x-neighbors but keeps y borders')
   end subroutine test_border_mask
 
-  @test
-  subroutine test_connected_mask()
+  !> \brief Check connected mask.
+  subroutine test_connected_mask(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid, sph_grid
     logical :: mask(5, 4), expected(5, 4), wrap_mask(4, 2), wrap_expected(4, 2)
     logical, allocatable :: component(:, :), grid_component(:, :)
@@ -712,13 +715,13 @@ contains
     expected(1, 1) = .true.
     expected(2, 2) = .true.
     expected(3, 2) = .true.
-    @assertEqual(component, expected, message='connected_mask follows 8-neighbor diagonal connections')
+    call test%assert_equal(component, expected, 'connected_mask follows 8-neighbor diagonal connections')
 
     call connected_mask(mask, 5_i4, 4_i4, component)
     expected = .false.
     expected(5, 3) = .true.
     expected(5, 4) = .true.
-    @assertEqual(component, expected, message='connected_mask returns the separated component containing the seed')
+    call test%assert_equal(component, expected, 'connected_mask returns the separated component containing the seed')
 
     wrap_mask = .false.
     wrap_mask(1, 1) = .true.
@@ -726,10 +729,10 @@ contains
     call connected_mask(wrap_mask, 1_i4, 1_i4, component)
     wrap_expected = .false.
     wrap_expected(1, 1) = .true.
-    @assertEqual(component, wrap_expected, message='connected_mask does not wrap x-neighbors by default')
+    call test%assert_equal(component, wrap_expected, 'connected_mask does not wrap x-neighbors by default')
     call connected_mask(wrap_mask, 1_i4, 1_i4, component, periodic_x=.true.)
     wrap_expected(4, 1) = .true.
-    @assertEqual(component, wrap_expected, message='connected_mask connects x-edge neighbors when periodic_x is true')
+    call test%assert_equal(component, wrap_expected, 'connected_mask connects x-edge neighbors when periodic_x is true')
 
     call grid%init(nx=5, ny=4, xllcorner=0.0_dp, yllcorner=0.0_dp, cellsize=1.0_dp, coordsys=cartesian, &
                    mask=mask, y_direction=bottom_up)
@@ -739,7 +742,7 @@ contains
     expected(1, 1) = .true.
     expected(2, 2) = .true.
     expected(3, 2) = .true.
-    @assertEqual(grid_component, expected, message='grid connected_mask resolves regular coordinates through closest_cell_id')
+    call test%assert_equal(grid_component, expected, 'grid connected_mask resolves regular coordinates through closest_cell_id')
 
     allocate(grid%lon(5, 4), grid%lat(5, 4))
     do j = 1_i4, 4_i4
@@ -750,19 +753,20 @@ contains
     end do
     coords = [20.0_dp, 52.0_dp]
     call grid%connected_mask(coords, grid_component, use_aux=.true.)
-    @assertEqual(grid_component, expected, message='grid connected_mask resolves auxiliary lon-lat coordinates')
+    call test%assert_equal(grid_component, expected, 'grid connected_mask resolves auxiliary lon-lat coordinates')
 
     call sph_grid%init( &
       nx=4, ny=2, xllcorner=0.0_dp, yllcorner=-90.0_dp, cellsize=90.0_dp, coordsys=spherical, mask=wrap_mask, &
       y_direction=bottom_up)
     coords = [45.0_dp, -45.0_dp]
     call sph_grid%connected_mask(coords, grid_component)
-    @assertEqual(grid_component, wrap_expected, message='grid connected_mask wraps periodic spherical x-neighbors')
+    call test%assert_equal(grid_component, wrap_expected, 'grid connected_mask wraps periodic spherical x-neighbors')
   end subroutine test_connected_mask
 
-  @test
-  subroutine test_polygon_mask()
+  !> \brief Check polygon mask.
+  subroutine test_polygon_mask(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid, aux_grid, sph_grid
     logical :: mask(4, 3), expected(4, 3), aux_expected(3, 2)
     logical, allocatable :: poly_mask(:, :)
@@ -785,7 +789,7 @@ contains
     expected(2:4, 1:3) = .true.
     expected(2, 2) = .false.
     expected(3, 3) = .false.
-    @assertEqual(poly_mask, expected, message='polygon_mask includes boundary centers and intersects the active mask')
+    call test%assert_equal(poly_mask, expected, 'polygon_mask includes boundary centers and intersects the active mask')
 
     call aux_grid%init(nx=3, ny=2, cellsize=1.0_dp, coordsys=cartesian, y_direction=bottom_up)
     allocate(aux_grid%lon(3, 2), aux_grid%lat(3, 2))
@@ -800,7 +804,7 @@ contains
 
     aux_expected = .false.
     aux_expected(2, 1) = .true.
-    @assertEqual(poly_mask, aux_expected, message='polygon_mask can use auxiliary lon-lat centers')
+    call test%assert_equal(poly_mask, aux_expected, 'polygon_mask can use auxiliary lon-lat centers')
 
     call sph_grid%init(nx=360, ny=1, xllcorner=0.0_dp, yllcorner=69.5_dp, cellsize=1.0_dp, &
                        coordsys=spherical, y_direction=bottom_up)
@@ -814,12 +818,13 @@ contains
     allocate(sph_expected(360, 1))
     sph_expected = .false.
     sph_expected(316:317, 1) = .true.
-    @assertEqual(poly_mask, sph_expected, message='polygon_mask normalizes negative longitudes on regular spherical grids')
+    call test%assert_equal(poly_mask, sph_expected, 'polygon_mask normalizes negative longitudes on regular spherical grids')
   end subroutine test_polygon_mask
 
-  @test
-  subroutine test_copy_to()
+  !> \brief Check copy to.
+  subroutine test_copy_to(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid, same, masked, explicit_area, sub_default, sub_keep, sup_keep, mixed_keep
     type(grid_t) :: crop, crop_explicit, crop_sub_keep, crop_sup_keep, top_grid, top_crop
     type(grid_t) :: edge_grid, edge_crop
@@ -845,64 +850,64 @@ contains
     grid%cell_area = [101.0_dp, 102.0_dp, 103.0_dp, 104.0_dp]
 
     call grid%copy_to(same)
-    @assertTrue(grid%is_matching(same, aux=.true.), message='copy_to without mask preserves grid and aux metadata')
-    @assertEqual(same%cell_area, grid%cell_area, tolerance=1.0e-12_dp, message='copy_to without mask preserves packed area')
+    call test%assert_true(grid%is_matching(same, aux=.true.), 'copy_to without mask preserves grid and aux metadata')
+    call test%assert_close(same%cell_area, grid%cell_area, 1.0e-12_dp, 'copy_to without mask preserves packed area')
 
     mixed_mask = reshape([.true., .true., .true., .false., .true., .true.], [3, 2])
     call grid%copy_to(masked, mask=mixed_mask)
-    @assertEqual(masked%ncells, count(mixed_mask, kind=i8), message='copy_to with mask updates active-cell count')
-    @assertEqual(masked%mask, mixed_mask, message='copy_to with mask stores the new mask')
+    call test%assert_equal(masked%ncells, count(mixed_mask, kind=i8), 'copy_to with mask updates active-cell count')
+    call test%assert_equal(masked%mask, mixed_mask, 'copy_to with mask stores the new mask')
     allocate(expected_area(masked%ncells), source=4.0_dp)
-    @assertEqual(masked%cell_area, expected_area, tolerance=1.0e-12_dp, message='copy_to with mask recalculates regular cell area')
-    @assertEqual(masked%lat, grid%lat, tolerance=1.0e-12_dp, message='copy_to with mask preserves aux centers')
-    @assertEqual(masked%lat_vertices, grid%lat_vertices, tolerance=1.0e-12_dp, message='copy_to with mask preserves aux vertices')
+    call test%assert_close(masked%cell_area, expected_area, 1.0e-12_dp, 'copy_to with mask recalculates regular cell area')
+    call test%assert_close(masked%lat, grid%lat, 1.0e-12_dp, 'copy_to with mask preserves aux centers')
+    call test%assert_close(masked%lat_vertices, grid%lat_vertices, 1.0e-12_dp, 'copy_to with mask preserves aux vertices')
 
     sub_mask = reshape([.true., .false., .false., .true., .true., .false.], [3, 2])
     call grid%copy_to(sub_default, mask=sub_mask)
     deallocate(expected_area)
     allocate(expected_area(sub_default%ncells), source=4.0_dp)
-    @assertEqual(sub_default%cell_area, expected_area, tolerance=1.0e-12_dp, message='sub-mask recalculates area by default')
+    call test%assert_close(sub_default%cell_area, expected_area, 1.0e-12_dp, 'sub-mask recalculates area by default')
     call grid%copy_to(sub_keep, mask=sub_mask, keep_sub_cell_area=.true.)
     expected_area = [101.0_dp, 103.0_dp, 104.0_dp]
-    @assertEqual(sub_keep%cell_area, expected_area, tolerance=1.0e-12_dp, message='sub-mask can preserve source area')
+    call test%assert_close(sub_keep%cell_area, expected_area, 1.0e-12_dp, 'sub-mask can preserve source area')
 
     sup_mask = reshape([.true., .true., .true., .true., .true., .false.], [3, 2])
     call grid%copy_to(sup_keep, mask=sup_mask, keep_sub_cell_area=.true.)
     deallocate(expected_area)
     allocate(expected_area(sup_keep%ncells), source=4.0_dp)
-    @assertEqual(sup_keep%cell_area, expected_area, tolerance=1.0e-12_dp, message='sup-mask recalculates area')
+    call test%assert_close(sup_keep%cell_area, expected_area, 1.0e-12_dp, 'sup-mask recalculates area')
     call grid%copy_to(mixed_keep, mask=mixed_mask, keep_sub_cell_area=.true.)
     deallocate(expected_area)
     allocate(expected_area(mixed_keep%ncells), source=4.0_dp)
-    @assertEqual(mixed_keep%cell_area, expected_area, tolerance=1.0e-12_dp, message='mixed-mask recalculates area')
+    call test%assert_close(mixed_keep%cell_area, expected_area, 1.0e-12_dp, 'mixed-mask recalculates area')
 
     area = reshape([(10.0_dp + real(i, dp), i=1_i8, 6_i8)], [3, 2])
     area_packed = pack(area, mixed_mask)
     call grid%copy_to(explicit_area, mask=mixed_mask, cell_area=area, keep_sub_cell_area=.true.)
-    @assertEqual(explicit_area%cell_area, area_packed, tolerance=1.0e-12_dp, message='copy_to packs explicit 2D area')
+    call test%assert_close(explicit_area%cell_area, area_packed, 1.0e-12_dp, 'copy_to packs explicit 2D area')
 
     call grid%copy_to(crop, bbox=[12.0_dp, 20.0_dp, 16.0_dp, 22.0_dp], selection=selection, bbox_ids=bbox_ids)
     crop_expected_mask = reshape([.false., .true.], [2, 1])
     expected_selection = reshape([.false., .false., .true., .false., .false., .false.], [3, 2])
     expected_crop_lat = reshape([2.0_dp, 3.0_dp], [2, 1])
     expected_crop_vertices = reshape([2.0_dp, 3.0_dp, 4.0_dp, 6.0_dp, 7.0_dp, 8.0_dp], [3, 2])
-    @assertEqual(crop%nx, 2_i4, message='bbox crop updates x dimension')
-    @assertEqual(crop%ny, 1_i4, message='bbox crop updates y dimension')
-    @assertEqual(crop%xllcorner, 12.0_dp, tolerance=1.0e-12_dp, message='bbox crop updates x lower-left')
-    @assertEqual(crop%yllcorner, 20.0_dp, tolerance=1.0e-12_dp, message='bbox crop updates y lower-left')
-    @assertEqual(crop%mask, crop_expected_mask, message='bbox crop cuts the source mask')
-    @assertEqual(selection, expected_selection, message='bbox crop returns source-sized selection')
-    @assertEqual(bbox_ids, [2_i4, 1_i4, 3_i4, 1_i4], message='bbox crop returns source storage ids')
+    call test%assert_equal(crop%nx, 2_i4, 'bbox crop updates x dimension')
+    call test%assert_equal(crop%ny, 1_i4, 'bbox crop updates y dimension')
+    call test%assert_close(crop%xllcorner, 12.0_dp, 1.0e-12_dp, 'bbox crop updates x lower-left')
+    call test%assert_close(crop%yllcorner, 20.0_dp, 1.0e-12_dp, 'bbox crop updates y lower-left')
+    call test%assert_equal(crop%mask, crop_expected_mask, 'bbox crop cuts the source mask')
+    call test%assert_equal(selection, expected_selection, 'bbox crop returns source-sized selection')
+    call test%assert_equal(bbox_ids, [2_i4, 1_i4, 3_i4, 1_i4], 'bbox crop returns source storage ids')
     deallocate(expected_area)
     allocate(expected_area(1), source=102.0_dp)
-    @assertEqual(crop%cell_area, expected_area, tolerance=1.0e-12_dp, message='bbox crop preserves source packed area')
-    @assertEqual(crop%lat, expected_crop_lat, tolerance=1.0e-12_dp, message='bbox crop cuts aux centers')
-    @assertEqual(crop%lat_vertices, expected_crop_vertices, tolerance=1.0e-12_dp, message='bbox crop cuts aux vertices')
+    call test%assert_close(crop%cell_area, expected_area, 1.0e-12_dp, 'bbox crop preserves source packed area')
+    call test%assert_close(crop%lat, expected_crop_lat, 1.0e-12_dp, 'bbox crop cuts aux centers')
+    call test%assert_close(crop%lat_vertices, expected_crop_vertices, 1.0e-12_dp, 'bbox crop cuts aux vertices')
 
     area_packed = [12.0_dp, 13.0_dp, 15.0_dp, 16.0_dp]
     call grid%copy_to(crop_explicit, mask=mixed_mask, cell_area=area, &
                       bbox=[12.0_dp, 20.0_dp, 16.0_dp, 24.0_dp])
-    @assertEqual(crop_explicit%cell_area, area_packed, tolerance=1.0e-12_dp, message='bbox packs explicit area slice')
+    call test%assert_close(crop_explicit%cell_area, area_packed, 1.0e-12_dp, 'bbox packs explicit area slice')
 
     crop_sub_mask = mask
     crop_sub_mask(2, 2) = .false.
@@ -910,35 +915,36 @@ contains
     deallocate(expected_area)
     allocate(expected_area(2))
     expected_area = [101.0_dp, 103.0_dp]
-    @assertEqual(crop_sub_keep%cell_area, expected_area, tolerance=1.0e-12_dp, message='bbox sub-mask can preserve source area')
+    call test%assert_close(crop_sub_keep%cell_area, expected_area, 1.0e-12_dp, 'bbox sub-mask can preserve source area')
 
     crop_sup_mask = mask
     crop_sup_mask(2, 1) = .true.
     call grid%copy_to(crop_sup_keep, mask=crop_sup_mask, keep_sub_cell_area=.true., bbox=[12.0_dp, 20.0_dp, 16.0_dp, 22.0_dp])
     deallocate(expected_area)
     allocate(expected_area(crop_sup_keep%ncells), source=4.0_dp)
-    @assertEqual(crop_sup_keep%cell_area, expected_area, tolerance=1.0e-12_dp, message='bbox sup-mask recalculates area')
+    call test%assert_close(crop_sup_keep%cell_area, expected_area, 1.0e-12_dp, 'bbox sup-mask recalculates area')
 
     call top_grid%init(nx=3, ny=2, xllcorner=10.0_dp, yllcorner=20.0_dp, cellsize=2.0_dp, y_direction=top_down, mask=mask)
     call top_grid%copy_to(top_crop, bbox=[10.0_dp, 22.0_dp, 12.0_dp, 24.0_dp], bbox_ids=bbox_ids)
     top_expected_mask = reshape([.true.], [1, 1])
-    @assertEqual(top_crop%y_direction, top_down, message='bbox crop preserves top-down y direction')
-    @assertEqual(top_crop%yllcorner, 22.0_dp, tolerance=1.0e-12_dp, message='bbox crop uses physical y range')
-    @assertEqual(top_crop%mask, top_expected_mask, message='bbox crop maps top-down y rows')
-    @assertEqual(bbox_ids, [1_i4, 1_i4, 1_i4, 1_i4], message='top-down bbox ids use source storage order')
+    call test%assert_equal(top_crop%y_direction, top_down, 'bbox crop preserves top-down y direction')
+    call test%assert_close(top_crop%yllcorner, 22.0_dp, 1.0e-12_dp, 'bbox crop uses physical y range')
+    call test%assert_equal(top_crop%mask, top_expected_mask, 'bbox crop maps top-down y rows')
+    call test%assert_equal(bbox_ids, [1_i4, 1_i4, 1_i4, 1_i4], 'top-down bbox ids use source storage order')
 
     call edge_grid%init(nx=5, ny=1, xllcorner=0.0_dp, yllcorner=0.0_dp, cellsize=0.1_dp, y_direction=bottom_up)
     call edge_grid%copy_to(edge_crop, bbox=[0.1_dp, 0.0_dp, 0.3_dp, 0.1_dp], selection=selection, bbox_ids=bbox_ids)
     edge_expected_selection = reshape([.false., .true., .true., .false., .false.], [5, 1])
-    @assertEqual(edge_crop%nx, 2_i4, message='bbox crop uses center-based x selection')
-    @assertEqual(edge_crop%xllcorner, 0.1_dp, tolerance=1.0e-12_dp, message='bbox crop excludes border-touching outside cell')
-    @assertEqual(selection, edge_expected_selection, message='bbox crop selection uses cell centers')
-    @assertEqual(bbox_ids, [2_i4, 1_i4, 3_i4, 1_i4], message='bbox crop center ids exclude border-touching cells')
+    call test%assert_equal(edge_crop%nx, 2_i4, 'bbox crop uses center-based x selection')
+    call test%assert_close(edge_crop%xllcorner, 0.1_dp, 1.0e-12_dp, 'bbox crop excludes border-touching outside cell')
+    call test%assert_equal(selection, edge_expected_selection, 'bbox crop selection uses cell centers')
+    call test%assert_equal(bbox_ids, [2_i4, 1_i4, 3_i4, 1_i4], 'bbox crop center ids exclude border-touching cells')
   end subroutine test_copy_to
 
-  @test
-  subroutine test_fill_ids()
+  !> \brief Check fill ids.
+  subroutine test_fill_ids(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid, target_full, target_shrink, target_empty, target_flip
     type(grid_t) :: sph, sph_target_grid
     logical :: source_mask(5, 5), target_mask(5, 5), shrink_mask(5, 5), empty_mask(5, 5)
@@ -952,30 +958,32 @@ contains
     target_mask = .true.
     call grid%copy_to(target_full, mask=target_mask)
     call grid%fill_ids(target_full, ids)
-    @assertEqual(size(ids, kind=i8), 25_i8, message='fill_ids returns one id per target active cell')
-    @assertEqual(ids(1:5), [1_i8, 2_i8, 3_i8, 4_i8, 5_i8], message='fill_ids maps overlapping first row directly')
-    @assertEqual(ids(13), 8_i8, message='fill_ids maps interior target-only cell to nearest border source id')
+    call test%assert_equal(size(ids, kind=i8), 25_i8, 'fill_ids returns one id per target active cell')
+    call test%assert_equal(ids(1:5), [1_i8, 2_i8, 3_i8, 4_i8, 5_i8], 'fill_ids maps overlapping first row directly')
+    call test%assert_equal(ids(13), 8_i8, 'fill_ids maps interior target-only cell to nearest border source id')
     call grid%fill_ids(target_full, ids, use_index_distance=.true.)
-    @assertEqual(ids(13), 8_i8, message='fill_ids Cartesian index fallback maps target-only cell to nearest border source id')
+    call test%assert_equal(ids(13), 8_i8, 'fill_ids Cartesian index fallback maps target-only cell to nearest border source id')
 
     shrink_mask = .false.
     shrink_mask(1, 1) = .true.
     shrink_mask(5, 5) = .true.
     call grid%copy_to(target_shrink, mask=shrink_mask)
     call grid%fill_ids(target_shrink, ids)
-    @assertEqual(ids, [1_i8, 24_i8], message='fill_ids shrinked mask returns direct ids in target packed order')
+    call test%assert_equal(ids, [1_i8, 24_i8], 'fill_ids shrinked mask returns direct ids in target packed order')
 
     empty_mask = .false.
     call grid%copy_to(target_empty, mask=empty_mask)
     call grid%fill_ids(target_empty, ids)
-    @assertEqual(size(ids, kind=i8), 0_i8, message='empty target mask returns an allocated empty id list')
+    call test%assert_equal(size(ids, kind=i8), 0_i8, 'empty target mask returns an allocated empty id list')
 
     call target_flip%init(nx=5, ny=5, cellsize=1.0_dp, coordsys=cartesian, &
                           y_direction=top_down, mask=target_mask)
     call grid%fill_ids(target_flip, ids, use_index_distance=.true.)
-    @assertEqual(ids(1:5), [20_i8, 21_i8, 22_i8, 23_i8, 24_i8], message='fill_ids writes flipped top target row in target packed order')
-    @assertEqual(ids(21:25), [1_i8, 2_i8, 3_i8, 4_i8, 5_i8], message='fill_ids writes flipped bottom target row in target packed order')
-    @assertEqual(ids(13), 8_i8, message='fill_ids uses source-oriented index distance for flipped targets')
+    call test%assert_equal(ids(1:5), [20_i8, 21_i8, 22_i8, 23_i8, 24_i8], &
+      'fill_ids writes flipped top target row in target packed order')
+    call test%assert_equal(ids(21:25), [1_i8, 2_i8, 3_i8, 4_i8, 5_i8], &
+      'fill_ids writes flipped bottom target row in target packed order')
+    call test%assert_equal(ids(13), 8_i8, 'fill_ids uses source-oriented index distance for flipped targets')
 
     sph_source = .false.
     sph_source(1, 1) = .true.
@@ -986,14 +994,15 @@ contains
     call sph_target_grid%init(nx=4, ny=1, xllcorner=0.0_dp, yllcorner=0.0_dp, cellsize=90.0_dp, &
                               coordsys=spherical, y_direction=bottom_up, mask=sph_target)
     call sph%fill_ids(sph_target_grid, ids)
-    @assertEqual(ids, [1_i8], message='fill_ids spherical fallback uses periodic longitude distance')
+    call test%assert_equal(ids, [1_i8], 'fill_ids spherical fallback uses periodic longitude distance')
     call sph%fill_ids(sph_target_grid, ids, use_index_distance=.true.)
-    @assertEqual(ids, [1_i8], message='fill_ids spherical index fallback uses periodic i-j distance')
+    call test%assert_equal(ids, [1_i8], 'fill_ids spherical index fallback uses periodic i-j distance')
   end subroutine test_fill_ids
 
-  @test
-  subroutine test_gen_id_map()
+  !> \brief Check packed ID maps between grids.
+  subroutine test_gen_id_map(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: source, same, submask, overlap, full, empty
     logical :: source_mask(3, 3), target_mask(3, 3)
     integer(i8) :: id_map(6), sub_to_source(4)
@@ -1008,62 +1017,65 @@ contains
     source%lat = 1.0_dp
     source%lon = 2.0_dp
     call source%gen_id_map(same, id_map, check_cover=.true., check_fill=.true.)
-    @assertEqual(id_map, [1_i8, 2_i8, 3_i8, 4_i8, 5_i8, 6_i8], message='id map preserves irregular identical mask ids')
+    call test%assert_equal(id_map, [1_i8, 2_i8, 3_i8, 4_i8, 5_i8, 6_i8], 'id map preserves irregular identical mask ids')
 
     target_mask = source_mask
     target_mask(3, 1) = .false.
     target_mask(1, 2) = .false.
     call submask%init(nx=3, ny=3, cellsize=1.0_dp, coordsys=cartesian, y_direction=bottom_up, mask=target_mask)
     call source%gen_id_map(submask, id_map, check_cover=.true.)
-    @assertEqual(id_map, [1_i8, 0_i8, 0_i8, 2_i8, 3_i8, 4_i8], message='id map writes target ids and zero submask sentinels')
+    call test%assert_equal(id_map, [1_i8, 0_i8, 0_i8, 2_i8, 3_i8, 4_i8], 'id map writes target ids and zero submask sentinels')
     call submask%gen_id_map(source, sub_to_source, check_fill=.true.)
-    @assertEqual(sub_to_source, [1_i8, 4_i8, 5_i8, 6_i8], message='id map supports reverse filled-mask mapping')
+    call test%assert_equal(sub_to_source, [1_i8, 4_i8, 5_i8, 6_i8], 'id map supports reverse filled-mask mapping')
 
     target_mask = reshape([.true., .true., .false., &
                            .false., .true., .true., &
                            .false., .false., .true.], [3, 3])
     call overlap%init(nx=3, ny=3, cellsize=1.0_dp, coordsys=cartesian, y_direction=bottom_up, mask=target_mask)
     call source%gen_id_map(overlap, id_map)
-    @assertEqual(id_map, [1_i8, 0_i8, 0_i8, 3_i8, 0_i8, 5_i8], message='id map preserves packed ids across partial overlap')
+    call test%assert_equal(id_map, [1_i8, 0_i8, 0_i8, 3_i8, 0_i8, 5_i8], 'id map preserves packed ids across partial overlap')
 
     target_mask = .true.
     call full%init(nx=3, ny=3, cellsize=1.0_dp, coordsys=cartesian, y_direction=bottom_up, mask=target_mask)
     call source%gen_id_map(full, id_map)
-    @assertEqual(id_map, [1_i8, 3_i8, 4_i8, 5_i8, 8_i8, 9_i8], message='id map reuses caller buffer for full target')
+    call test%assert_equal(id_map, [1_i8, 3_i8, 4_i8, 5_i8, 8_i8, 9_i8], 'id map reuses caller buffer for full target')
 
     target_mask = .false.
     call empty%init(nx=3, ny=3, cellsize=1.0_dp, coordsys=cartesian, y_direction=bottom_up, mask=target_mask)
     call source%gen_id_map(empty, id_map)
-    @assertEqual(id_map, [0_i8, 0_i8, 0_i8, 0_i8, 0_i8, 0_i8], message='id map writes zero for empty target mask')
+    call test%assert_equal(id_map, [0_i8, 0_i8, 0_i8, 0_i8, 0_i8, 0_i8], 'id map writes zero for empty target mask')
   end subroutine test_gen_id_map
 
-  @test
-  subroutine test_area_and_periodicity()
+  !> \brief Check area and periodicity.
+  subroutine test_area_and_periodicity(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: cart, sph, periodic
     real(dp) :: cs_rad, factor
     real(dp) :: expected_row(2)
     integer(i8) :: i
 
     call cart%init(nx=2, ny=2, cellsize=10.0_dp, coordsys=cartesian)
-    @assertEqual(cart%cell_area, [(100.0_dp, i=1_i8, cart%ncells)], tolerance=1.0e-4_dp, message='cartesian cell area constant')
-    @assertEqual(cart%total_area(), 400.0_dp, tolerance=1.0e-4_dp, message='cartesian total area')
+    call test%assert_close(cart%cell_area, [(100.0_dp, i=1_i8, cart%ncells)], 1.0e-4_dp, 'cartesian cell area constant')
+    call test%assert_close(cart%total_area(), 400.0_dp, 1.0e-4_dp, 'cartesian total area')
 
     call sph%init(nx=2, ny=2, cellsize=1.0_dp, coordsys=spherical, y_direction=top_down)
     cs_rad = sph%cellsize * deg2rad_dp
     factor = (RadiusEarth_dp * cs_rad) * (RadiusEarth_dp * sin(cs_rad / 2.0_dp) * 2.0_dp)
     expected_row(1) = cos(1.5_dp * deg2rad_dp) * factor
     expected_row(2) = cos(0.5_dp * deg2rad_dp) * factor
-    @assertEqual(sph%cell_area, [expected_row(1), expected_row(1), expected_row(2), expected_row(2)], tolerance=1.0e-4_dp, message='spherical cell areas vary with latitude')
+    call test%assert_close(sph%cell_area, [expected_row(1), expected_row(1), expected_row(2), expected_row(2)], 1.0e-4_dp, &
+      'spherical cell areas vary with latitude')
 
     call periodic%init(nx=360, ny=1, cellsize=1.0_dp, coordsys=spherical)
-    @assertTrue(periodic%is_periodic(), message='360 deg spherical grid detected as periodic')
-    @assertFalse(cart%is_periodic(), message='cartesian grid not periodic')
+    call test%assert_true(periodic%is_periodic(), '360 deg spherical grid detected as periodic')
+    call test%assert_false(cart%is_periodic(), 'cartesian grid not periodic')
   end subroutine test_area_and_periodicity
 
-  @test
-  subroutine test_is_matching()
+  !> \brief Check grid matching with and without auxiliary coordinates.
+  subroutine test_is_matching(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: base, same, diff_coordsys, diff_shape, diff_ncells, diff_ydir, diff_float
     type(grid_t) :: masked_a, masked_b, masked_flip, aux_same, aux_diff, aux_flip, aux_alloc, vert_same, vert_diff
     logical :: mask_a(2, 2), mask_b(2, 2)
@@ -1072,45 +1084,47 @@ contains
       coordsys=cartesian, y_direction=bottom_up)
 
     same = base
-    @assertTrue(base%is_matching(same), message='identical grids match by default')
+    call test%assert_true(base%is_matching(same), 'identical grids match by default')
 
     call diff_coordsys%init(nx=2, ny=2, xllcorner=0.0_dp, yllcorner=1.0_dp, cellsize=2.0_dp, &
       coordsys=spherical, y_direction=bottom_up)
-    @assertFalse(base%is_matching(diff_coordsys), message='coordsys mismatch returns false')
+    call test%assert_false(base%is_matching(diff_coordsys), 'coordsys mismatch returns false')
 
     call diff_shape%init(nx=3, ny=2, xllcorner=0.0_dp, yllcorner=1.0_dp, cellsize=2.0_dp, &
       coordsys=cartesian, y_direction=bottom_up)
-    @assertFalse(base%is_matching(diff_shape), message='axis size mismatch returns false')
+    call test%assert_false(base%is_matching(diff_shape), 'axis size mismatch returns false')
 
     mask_a = reshape([.true., .false., .true., .true.], [2, 2])
     call diff_ncells%init(nx=2, ny=2, xllcorner=0.0_dp, yllcorner=1.0_dp, cellsize=2.0_dp, &
       coordsys=cartesian, mask=mask_a, y_direction=bottom_up)
-    @assertFalse(base%is_matching(diff_ncells), message='ncells mismatch returns false')
+    call test%assert_false(base%is_matching(diff_ncells), 'ncells mismatch returns false')
 
     call diff_ydir%init(nx=2, ny=2, xllcorner=0.0_dp, yllcorner=1.0_dp, cellsize=2.0_dp, &
       coordsys=cartesian, y_direction=top_down)
-    @assertFalse(base%is_matching(diff_ydir), message='y direction mismatch returns false')
-    @assertTrue(base%is_matching(diff_ydir, compare_y_direction=.false.), message='y direction comparison can be disabled')
+    call test%assert_false(base%is_matching(diff_ydir), 'y direction mismatch returns false')
+    call test%assert_true(base%is_matching(diff_ydir, compare_y_direction=.false.), 'y direction comparison can be disabled')
 
     diff_float = base
     diff_float%xllcorner = diff_float%xllcorner + 5.0e-8_dp
-    @assertTrue(base%is_matching(diff_float), message='default tolerance accepts small metadata differences')
-    @assertFalse(base%is_matching(diff_float, tol=1.0e-9_dp), message='tight tolerance rejects small metadata differences')
+    call test%assert_true(base%is_matching(diff_float), 'default tolerance accepts small metadata differences')
+    call test%assert_false(base%is_matching(diff_float, tol=1.0e-9_dp), 'tight tolerance rejects small metadata differences')
 
     mask_b = reshape([.true., .true., .false., .true.], [2, 2])
     call masked_a%init(nx=2, ny=2, xllcorner=0.0_dp, yllcorner=1.0_dp, cellsize=2.0_dp, &
       coordsys=cartesian, mask=mask_a, y_direction=bottom_up)
     call masked_b%init(nx=2, ny=2, xllcorner=0.0_dp, yllcorner=1.0_dp, cellsize=2.0_dp, &
       coordsys=cartesian, mask=mask_b, y_direction=bottom_up)
-    @assertEqual(masked_a%ncells, masked_b%ncells, message='masked test grids keep the same number of cells')
-    @assertFalse(masked_a%is_matching(masked_b), message='mask differences are part of matching')
-    @assertTrue(masked_a%is_matching(masked_b, compare_mask=.false.), message='mask comparison can be disabled')
-    @assertTrue(base%is_matching(diff_ncells, compare_mask=.false.), message='ncells is ignored when mask comparison is disabled')
-    @assertTrue(diff_ydir%is_matching(diff_ncells, compare_mask=.false., compare_y_direction=.false.), message='mask and y direction comparisons can be disabled independently')
+    call test%assert_equal(masked_a%ncells, masked_b%ncells, 'masked test grids keep the same number of cells')
+    call test%assert_false(masked_a%is_matching(masked_b), 'mask differences are part of matching')
+    call test%assert_true(masked_a%is_matching(masked_b, compare_mask=.false.), 'mask comparison can be disabled')
+    call test%assert_true(base%is_matching(diff_ncells, compare_mask=.false.), 'ncells is ignored when mask comparison is disabled')
+    call test%assert_true(diff_ydir%is_matching(diff_ncells, compare_mask=.false., compare_y_direction=.false.), &
+      'mask and y direction comparisons can be disabled independently')
 
     call masked_flip%init(nx=2, ny=2, xllcorner=0.0_dp, yllcorner=1.0_dp, cellsize=2.0_dp, &
                           coordsys=cartesian, mask=mask_a(:, 2:1:-1), y_direction=top_down)
-    @assertTrue(masked_a%is_matching(masked_flip, compare_y_direction=.false.), message='mask comparison maps physically corresponding rows for opposite y directions')
+    call test%assert_true(masked_a%is_matching(masked_flip, compare_y_direction=.false.), &
+      'mask comparison maps physically corresponding rows for opposite y directions')
 
     aux_same = base
     allocate(aux_same%lat(2, 2), aux_same%lon(2, 2))
@@ -1118,24 +1132,24 @@ contains
     aux_same%lon = reshape([10.0_dp, 10.1_dp, 10.2_dp, 10.3_dp], [2, 2])
 
     aux_diff = aux_same
-    @assertTrue(aux_same%is_matching(aux_diff, aux=.true.), message='equal aux coordinates match when requested')
+    call test%assert_true(aux_same%is_matching(aux_diff, aux=.true.), 'equal aux coordinates match when requested')
     aux_diff%lat(1, 1) = aux_diff%lat(1, 1) + 1.0e-3_dp
-    @assertTrue(aux_same%is_matching(aux_diff), message='aux coordinates are ignored by default')
-    @assertFalse(aux_same%is_matching(aux_diff, aux=.true.), message='aux coordinate differences fail when requested')
+    call test%assert_true(aux_same%is_matching(aux_diff), 'aux coordinates are ignored by default')
+    call test%assert_false(aux_same%is_matching(aux_diff, aux=.true.), 'aux coordinate differences fail when requested')
 
     aux_alloc = base
     allocate(aux_alloc%lat(2, 2), aux_alloc%lon(2, 2))
     aux_alloc%lat = aux_same%lat
     aux_alloc%lon = aux_same%lon
-    @assertFalse(base%is_matching(aux_alloc, aux=.true.), message='aux coordinate allocation mismatch returns false')
+    call test%assert_false(base%is_matching(aux_alloc, aux=.true.), 'aux coordinate allocation mismatch returns false')
 
     vert_same = aux_same
     call vert_same%estimate_aux_vertices()
     vert_diff = vert_same
-    @assertTrue(vert_same%is_matching(vert_diff, aux=.true.), message='equal aux vertices match when requested')
+    call test%assert_true(vert_same%is_matching(vert_diff, aux=.true.), 'equal aux vertices match when requested')
     vert_diff%lat_vertices(1, 1) = vert_diff%lat_vertices(1, 1) + 1.0e-3_dp
-    @assertFalse(vert_same%is_matching(vert_diff, aux=.true.), message='aux vertex differences fail when requested')
-    @assertFalse(aux_same%is_matching(vert_same, aux=.true.), message='aux vertex allocation mismatch returns false')
+    call test%assert_false(vert_same%is_matching(vert_diff, aux=.true.), 'aux vertex differences fail when requested')
+    call test%assert_false(aux_same%is_matching(vert_same, aux=.true.), 'aux vertex allocation mismatch returns false')
 
     aux_flip = vert_same
     aux_flip%y_direction = top_down
@@ -1143,12 +1157,14 @@ contains
     aux_flip%lon = aux_flip%lon(:, 2:1:-1)
     aux_flip%lat_vertices = aux_flip%lat_vertices(:, 3:1:-1)
     aux_flip%lon_vertices = aux_flip%lon_vertices(:, 3:1:-1)
-    @assertTrue(vert_same%is_matching(aux_flip, aux=.true., compare_y_direction=.false.), message='aux centers and vertices map physically corresponding rows for opposite y directions')
+    call test%assert_true(vert_same%is_matching(aux_flip, aux=.true., compare_y_direction=.false.), &
+      'aux centers and vertices map physically corresponding rows for opposite y directions')
   end subroutine test_is_matching
 
-  @test
-  subroutine test_gap_masks()
+  !> \brief Check gap masks.
+  subroutine test_gap_masks(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: fine_cover, coarse_cover, fine_fill, coarse_fill, coarse_inactive, fine_top, coarse_bottom
     logical :: fine_mask(4, 2), coarse_mask(2, 1)
     logical :: fine_top_mask(2, 4), coarse_bottom_mask(1, 2)
@@ -1163,7 +1179,7 @@ contains
     call fine_cover%uncovered_mask(coarse_cover, uncovered)
     expected_fine = .false.
     expected_fine(3:4, :) = .true.
-    @assertEqual(uncovered, expected_fine, message='uncovered_mask returns active fine cells below inactive coarse cells')
+    call test%assert_equal(uncovered, expected_fine, 'uncovered_mask returns active fine cells below inactive coarse cells')
 
     fine_mask = .false.
     fine_mask(1:2, :) = .true.
@@ -1174,14 +1190,14 @@ contains
     call coarse_fill%unfilled_mask(fine_fill, unfilled)
     expected_coarse = .false.
     expected_coarse(2, 1) = .true.
-    @assertEqual(unfilled, expected_coarse, message='unfilled_mask returns active coarse cells without active fine subcells')
+    call test%assert_equal(unfilled, expected_coarse, 'unfilled_mask returns active coarse cells without active fine subcells')
 
     coarse_mask = reshape([.true., .false.], [2, 1])
     call coarse_inactive%init(nx=2, ny=1, cellsize=2.0_dp, coordsys=cartesian, &
                               y_direction=bottom_up, mask=coarse_mask)
     call coarse_inactive%unfilled_mask(fine_fill, unfilled)
     expected_coarse = .false.
-    @assertEqual(unfilled, expected_coarse, message='unfilled_mask ignores inactive coarse cells')
+    call test%assert_equal(unfilled, expected_coarse, 'unfilled_mask ignores inactive coarse cells')
 
     fine_top_mask = .false.
     fine_top_mask(:, 1:2) = .true.
@@ -1193,12 +1209,13 @@ contains
     call coarse_bottom%unfilled_mask(fine_top, unfilled)
     expected_opposite = .false.
     expected_opposite(1, 1) = .true.
-    @assertEqual(unfilled, expected_opposite, message='unfilled_mask maps opposite y-axis directions')
+    call test%assert_equal(unfilled, expected_opposite, 'unfilled_mask maps opposite y-axis directions')
   end subroutine test_gap_masks
 
-  @test
-  subroutine test_closest_cell_and_distance()
+  !> \brief Check closest cell and distance.
+  subroutine test_closest_cell_and_distance(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp) :: coords(2)
     integer(i8) :: cid
@@ -1208,25 +1225,26 @@ contains
 
     coords = [1.0_dp, 1.0_dp] ! center of cell (1,1)
     cid = grid%closest_cell_id(coords)
-    @assertEqual(cid, 1_i8, message='closest cell at center of first cell')
+    call test%assert_equal(cid, 1_i8, 'closest cell at center of first cell')
 
     coords = [3.1_dp, 0.1_dp] ! closer to (2,1)
     cid = grid%closest_cell_id(coords)
-    @assertEqual(cid, 2_i8, message='closest cell near (2,1)')
+    call test%assert_equal(cid, 2_i8, 'closest cell near (2,1)')
 
     ! trigger spherical distance helper
     d = dist_latlon(0.0_dp, 0.0_dp, 0.0_dp, 1.0_dp)
-    @assertGreaterThan(d, 0.0_dp)
-    @assertEqual(dist_latlon(0.0_dp, 0.0_dp, 0.0_dp, 360.0_dp), 0.0_dp, tolerance=1.0e-12_dp)
+    call test%assert_true(d > 0.0_dp, 'distance between distinct points is positive')
+    call test%assert_close(dist_latlon(0.0_dp, 0.0_dp, 0.0_dp, 360.0_dp), 0.0_dp, 1.0e-12_dp)
     d = dist_latlon(0.0_dp, 0.0_dp, 0.0_dp, 180.0_dp)
-    @assertEqual(d, RadiusEarth_dp * acos(-1.0_dp), tolerance=1.0e-6_dp)
+    call test%assert_close(d, RadiusEarth_dp * acos(-1.0_dp), 1.0e-6_dp)
     d = dist_latlon(50.0_dp, 10.0_dp, 50.0_dp + 5.0e-6_dp / (RadiusEarth_dp * deg2rad_dp), 10.0_dp)
-    @assertEqual(d, 5.0e-6_dp, tolerance=2.0e-9_dp, message='great-circle distance resolves micrometre separations')
+    call test%assert_close(d, 5.0e-6_dp, 2.0e-9_dp, 'great-circle distance resolves micrometre separations')
   end subroutine test_closest_cell_and_distance
 
-  @test
-  subroutine test_closest_cell_exact_cartesian_batch()
+  !> \brief Check closest cell exact cartesian batch.
+  subroutine test_closest_cell_exact_cartesian_batch(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     logical :: mask(3, 2)
     real(dp) :: query(2), coords(3, 2)
@@ -1238,19 +1256,20 @@ contains
 
     query = [2.1_dp, 0.6_dp]
     cid = grid%closest_cell_id(query)
-    @assertEqual(cid, 2_i8, message='exact lookup skips masked nearest-axis cell and finds the nearest active neighbor')
+    call test%assert_equal(cid, 2_i8, 'exact lookup skips masked nearest-axis cell and finds the nearest active neighbor')
 
     coords(1,:) = [2.1_dp, 0.6_dp]
     coords(2,:) = [2.1_dp, 2.1_dp]
     coords(3,:) = [2.5_dp, 1.0_dp]
     cids = grid%closest_cell_id(coords)
 
-    @assertEqual(cids, [2_i8, 4_i8, 2_i8], message='batched exact lookup preserves scalar masked and tie behavior')
+    call test%assert_equal(cids, [2_i8, 4_i8, 2_i8], 'batched exact lookup preserves scalar masked and tie behavior')
   end subroutine test_closest_cell_exact_cartesian_batch
 
-  @test
-  subroutine test_closest_cell_exact_sparse_rows()
+  !> \brief Check closest cell exact sparse rows.
+  subroutine test_closest_cell_exact_sparse_rows(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     logical :: mask(5, 5)
     real(dp) :: coords(2, 2)
@@ -1267,12 +1286,13 @@ contains
     coords(2,:) = [3.5_dp, 3.5_dp]
     cids = grid%closest_cell_id(coords)
 
-    @assertEqual([2_i8, 3_i8], cids, message='exact row search crosses empty rows and still finds the nearest active cell')
+    call test%assert_equal(cids, [2_i8, 3_i8], 'exact row search crosses empty rows and still finds the nearest active cell')
   end subroutine test_closest_cell_exact_sparse_rows
 
-  @test
-  subroutine test_closest_cell_exact_spherical()
+  !> \brief Check closest cell exact spherical.
+  subroutine test_closest_cell_exact_spherical(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     logical :: mask(360, 3)
     real(dp) :: coords(3, 2)
@@ -1290,12 +1310,13 @@ contains
     coords(3,:) = [180.2_dp, 0.0_dp]
     cids = grid%closest_cell_id(coords)
 
-    @assertEqual(cids, [2_i8, 1_i8, 3_i8], message='exact spherical lookup handles dateline wrap and masked nearest rows')
+    call test%assert_equal(cids, [2_i8, 1_i8, 3_i8], 'exact spherical lookup handles dateline wrap and masked nearest rows')
   end subroutine test_closest_cell_exact_spherical
 
-  @test
-  subroutine test_closest_cell_regular_cartesian_boundaries()
+  !> \brief Check closest cell regular cartesian boundaries.
+  subroutine test_closest_cell_regular_cartesian_boundaries(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: bottom_grid, top_grid, sparse_grid
     logical :: mask(2, 2)
     real(dp) :: coords(9, 2), masked_coords(1, 2)
@@ -1317,22 +1338,23 @@ contains
     coords(9,:) = [2.0_dp + 0.4e-6_dp, 2.0_dp + 0.4e-6_dp]
 
     ids = bottom_grid%closest_cell_id(coords)
-    @assertEqual(ids, [1_i8, 1_i8, 2_i8, 1_i8, 3_i8, 1_i8, 4_i8, 1_i8, 2_i8], message='Cartesian metre ties')
+    call test%assert_equal(ids, [1_i8, 1_i8, 2_i8, 1_i8, 3_i8, 1_i8, 4_i8, 1_i8, 2_i8], 'Cartesian metre ties')
     ids = top_grid%closest_cell_id(coords)
-    @assertEqual(ids, [3_i8, 3_i8, 4_i8, 1_i8, 1_i8, 3_i8, 2_i8, 3_i8, 1_i8], message='top-down Cartesian ids')
+    call test%assert_equal(ids, [3_i8, 3_i8, 4_i8, 1_i8, 1_i8, 3_i8, 2_i8, 3_i8, 1_i8], 'top-down Cartesian ids')
 
     mask = .true.
     mask(2, 1) = .false.
     call sparse_grid%init(nx=2, ny=2, xllcorner=0.0_dp, yllcorner=0.0_dp, cellsize=2.0_dp, &
       coordsys=cartesian, mask=mask, y_direction=bottom_up)
     masked_coords(1,:) = [3.0_dp, 1.0_dp]
-    @assertEqual(sparse_grid%closest_cell_id(masked_coords(1,:)), 1_i8, message='nearest skips masked cell')
-    @assertEqual(sparse_grid%closest_cell_id_by_axes(masked_coords), [nodata_i8], message='masked axis cell')
+    call test%assert_equal(sparse_grid%closest_cell_id(masked_coords(1,:)), 1_i8, 'nearest skips masked cell')
+    call test%assert_equal(sparse_grid%closest_cell_id_by_axes(masked_coords), [nodata_i8], 'masked axis cell')
   end subroutine test_closest_cell_regular_cartesian_boundaries
 
-  @test
-  subroutine test_closest_cell_regular_spherical_boundaries()
+  !> \brief Check closest cell regular spherical boundaries.
+  subroutine test_closest_cell_regular_spherical_boundaries(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: bottom_grid, top_grid
     real(dp), parameter :: cellsize = 1.0_dp / 1200.0_dp
     real(dp) :: coords(6, 2), boundary, micron_deg
@@ -1347,21 +1369,22 @@ contains
     call bottom_grid%init(nx=1, ny=2, xllcorner=10.0_dp, yllcorner=50.0_dp, cellsize=cellsize, &
       coordsys=spherical, y_direction=bottom_up)
     ids = bottom_grid%closest_cell_id(coords)
-    @assertEqual(ids, [1_i8, 1_i8, 2_i8, 1_i8, 1_i8, 2_i8], message='spherical micrometre ties')
+    call test%assert_equal(ids, [1_i8, 1_i8, 2_i8, 1_i8, 1_i8, 2_i8], 'spherical micrometre ties')
     axis_ids = bottom_grid%closest_cell_id_by_axes(coords)
-    @assertEqual(axis_ids(2:3), [2_i8, 2_i8], message='axis lookup selects the containing northern row')
+    call test%assert_equal(axis_ids(2:3), [2_i8, 2_i8], 'axis lookup selects the containing northern row')
 
     call top_grid%init(nx=1, ny=2, xllcorner=10.0_dp, yllcorner=50.0_dp, cellsize=cellsize, &
       coordsys=spherical, y_direction=top_down)
     ids = top_grid%closest_cell_id(coords)
-    @assertEqual(ids, [1_i8, 1_i8, 1_i8, 2_i8, 2_i8, 1_i8], message='top-down spherical ties')
+    call test%assert_equal(ids, [1_i8, 1_i8, 1_i8, 2_i8, 2_i8, 1_i8], 'top-down spherical ties')
     axis_ids = top_grid%closest_cell_id_by_axes(coords)
-    @assertEqual(axis_ids(3:4), [1_i8, 2_i8], message='axis lookup retains top-down containment')
+    call test%assert_equal(axis_ids(3:4), [1_i8, 2_i8], 'axis lookup retains top-down containment')
   end subroutine test_closest_cell_regular_spherical_boundaries
 
-  @test
-  subroutine test_closest_cell_regular_periodic_sparse()
+  !> \brief Check closest cell regular periodic sparse.
+  subroutine test_closest_cell_regular_periodic_sparse(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     logical :: mask(360, 2)
     real(dp) :: coords(5, 2), masked_coords(1, 2)
@@ -1380,16 +1403,17 @@ contains
     coords(4,:) = [0.5_dp, -1.0_dp]
     coords(5,:) = [0.5_dp, 1.0_dp]
     ids = grid%closest_cell_id(coords)
-    @assertEqual(ids, [1_i8, 1_i8, 2_i8, 1_i8, 3_i8], message='periodic sparse-grid edges')
+    call test%assert_equal(ids, [1_i8, 1_i8, 2_i8, 1_i8, 3_i8], 'periodic sparse-grid edges')
 
     masked_coords(1,:) = [359.5_dp, 0.5_dp]
-    @assertEqual(grid%closest_cell_id_by_axes(masked_coords), [nodata_i8], message='periodic masked axis cell')
-    @assertEqual(grid%closest_cell_id(masked_coords(1,:)), 3_i8, message='periodic nearest active cell')
+    call test%assert_equal(grid%closest_cell_id_by_axes(masked_coords), [nodata_i8], 'periodic masked axis cell')
+    call test%assert_equal(grid%closest_cell_id(masked_coords(1,:)), 3_i8, 'periodic nearest active cell')
   end subroutine test_closest_cell_regular_periodic_sparse
 
-  @test
-  subroutine test_closest_cell_regular_spherical_reference()
+  !> \brief Check closest cell regular spherical reference.
+  subroutine test_closest_cell_regular_spherical_reference(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t), target :: grids(6)
     type(grid_t), pointer :: grid
     logical :: mask(7, 5)
@@ -1450,7 +1474,7 @@ contains
         end do
       end do
       actual = grid%closest_cell_id(coords)
-      @assertEqual(actual, expected, message='regular spherical lookup matches stable brute-force nearest centres')
+      call test%assert_equal(actual, expected, 'regular spherical lookup matches stable brute-force nearest centres')
     end do
   end subroutine test_closest_cell_regular_spherical_reference
 
@@ -1466,9 +1490,10 @@ contains
     distance = 2.0_dp * RadiusEarth_dp * asin(sqrt(min(1.0_dp, max(0.0_dp, haversine))))
   end function reference_great_circle
 
-  @test
-  subroutine test_closest_cell_exact_aux_batch()
+  !> \brief Check closest cell exact aux batch.
+  subroutine test_closest_cell_exact_aux_batch(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp) :: coords(3, 2)
     integer(i8) :: brute_ids(3), batch_ids(3), scalar_id
@@ -1504,17 +1529,18 @@ contains
     end do
 
     batch_ids = grid%closest_cell_id(coords, use_aux=.true.)
-    @assertEqual(batch_ids, brute_ids, message='batched aux exact lookup matches brute-force great-circle distances')
+    call test%assert_equal(batch_ids, brute_ids, 'batched aux exact lookup matches brute-force great-circle distances')
 
     do iq = 1_i8, 3_i8
       scalar_id = grid%closest_cell_id(coords(iq, :), use_aux=.true.)
-      @assertEqual(scalar_id, brute_ids(iq), message='scalar aux exact lookup matches the batched aux path')
+      call test%assert_equal(scalar_id, brute_ids(iq), 'scalar aux exact lookup matches the batched aux path')
     end do
   end subroutine test_closest_cell_exact_aux_batch
 
-  @test
-  subroutine test_closest_cell_exact_wide_grid()
+  !> \brief Check closest cell exact wide grid.
+  subroutine test_closest_cell_exact_wide_grid(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp) :: coords(3, 2)
     integer(i8) :: cids(3)
@@ -1527,12 +1553,14 @@ contains
     coords(3,:) = [0.0_dp, 0.5_dp]
     cids = grid%closest_cell_id(coords)
 
-    @assertEqual(cids, [100000_i8, 400000_i8, 1_i8], message='exact lookup handles wide regular grids without full active-cell temporaries')
+    call test%assert_equal(cids, [100000_i8, 400000_i8, 1_i8], &
+      'exact lookup handles wide regular grids without full active-cell temporaries')
   end subroutine test_closest_cell_exact_wide_grid
 
-  @test
-  subroutine test_build_spatial_index()
+  !> \brief Check build spatial index.
+  subroutine test_build_spatial_index(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: cart_grid, sph_grid, aux_grid
     type(spatial_index_t) :: index
     logical :: mask(3, 2), sph_mask(360, 3)
@@ -1552,7 +1580,7 @@ contains
     grid_ids = cart_grid%closest_cell_id(cart_coords)
     call cart_grid%build_spatial_index(index)
     index_ids = index%nearest_ids(cart_coords)
-    @assertEqual(index_ids, grid_ids, message='cartesian grid builder matches exact nearest active cell ids')
+    call test%assert_equal(index_ids, grid_ids, 'cartesian grid builder matches exact nearest active cell ids')
 
     sph_mask = .false.
     sph_mask(1, 1) = .true.
@@ -1567,7 +1595,7 @@ contains
     grid_ids = sph_grid%closest_cell_id(sph_coords)
     call sph_grid%build_spatial_index(index)
     index_ids = index%nearest_ids_lonlat(sph_coords)
-    @assertEqual(index_ids, grid_ids, message='spherical grid builder handles dateline wrap like exact lookup')
+    call test%assert_equal(index_ids, grid_ids, 'spherical grid builder handles dateline wrap like exact lookup')
 
     call aux_grid%init(nx=3, ny=2, xllcorner=0.0_dp, yllcorner=0.0_dp, cellsize=1.0_dp, &
       coordsys=cartesian, y_direction=bottom_up)
@@ -1597,45 +1625,55 @@ contains
 
     call aux_grid%build_spatial_index(index, use_aux=.true.)
     index_ids = index%nearest_ids_lonlat(aux_coords)
-    @assertEqual(index_ids, brute_ids, message='aux grid builder matches brute-force great-circle lookup')
+    call test%assert_equal(index_ids, brute_ids, 'aux grid builder matches brute-force great-circle lookup')
   end subroutine test_build_spatial_index
 
-  @test
-  subroutine test_in_cell()
+  !> \brief Check cell membership at grid boundaries.
+  subroutine test_in_cell(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: cart_grid, sph_grid, aux_grid
 
     call cart_grid%init(nx=2, ny=2, xllcorner=0.0_dp, yllcorner=0.0_dp, cellsize=1.0_dp, &
       coordsys=cartesian, y_direction=bottom_up)
-    @assertEqual(cart_grid%x_center(1_i4), 0.5_dp, tolerance=1.0e-12_dp, message='x_center returns the regular cell center')
-    @assertEqual(cart_grid%y_center(2_i4), 1.5_dp, tolerance=1.0e-12_dp, message='y_center returns the regular cell center')
-    @assertTrue(cart_grid%in_cell(1_i4, 1_i4, 0.5_dp, 0.5_dp), message='cartesian cell contains its center')
-    @assertTrue(cart_grid%in_cell(1_i4, 1_i4, 0.0_dp, 0.0_dp), message='cartesian cell includes lower-left boundary')
-    @assertFalse(cart_grid%in_cell(1_i4, 1_i4, 1.5_dp, 0.5_dp), message='cartesian cell excludes outside point')
-    @assertFalse(cart_grid%in_cell(0_i4, 1_i4, 0.5_dp, 0.5_dp), message='out-of-range i returns false')
+    call test%assert_close(cart_grid%x_center(1_i4), 0.5_dp, 1.0e-12_dp, 'x_center returns the regular cell center')
+    call test%assert_close(cart_grid%y_center(2_i4), 1.5_dp, 1.0e-12_dp, 'y_center returns the regular cell center')
+    call test%assert_true(cart_grid%in_cell(1_i4, 1_i4, 0.5_dp, 0.5_dp), 'cartesian cell contains its center')
+    call test%assert_true(cart_grid%in_cell(1_i4, 1_i4, 0.0_dp, 0.0_dp), 'cartesian cell includes lower-left boundary')
+    call test%assert_false(cart_grid%in_cell(1_i4, 1_i4, 1.5_dp, 0.5_dp), 'cartesian cell excludes outside point')
+    call test%assert_false(cart_grid%in_cell(0_i4, 1_i4, 0.5_dp, 0.5_dp), 'out-of-range i returns false')
 
     call sph_grid%init(nx=360, ny=1, xllcorner=0.0_dp, yllcorner=-0.5_dp, cellsize=1.0_dp, &
       coordsys=spherical, y_direction=bottom_up)
-    @assertEqual(sph_grid%normalize_longitude_near_domain(-360.0_dp), 0.0_dp, tolerance=1.0e-12_dp, message='longitude normalization maps equivalent values close to the domain')
-    @assertEqual(sph_grid%map_longitude_for_domain(360.0_dp), 360.0_dp, tolerance=1.0e-12_dp, message='longitude mapping preserves the periodic upper boundary')
-    @assertEqual(sph_grid%map_longitude_for_domain(720.0_dp), 360.0_dp, tolerance=1.0e-12_dp, message='longitude mapping preserves repeated periodic upper-bound ties')
-    @assertTrue(sph_grid%in_cell(360_i4, 1_i4, 360.0_dp, 0.0_dp), message='periodic spherical upper boundary belongs to last cell')
-    @assertFalse(sph_grid%in_cell(1_i4, 1_i4, 360.0_dp, 0.0_dp), message='periodic spherical upper boundary does not belong to first cell')
-    @assertTrue(sph_grid%in_cell(1_i4, 1_i4, -360.0_dp, 0.0_dp), message='equivalent spherical longitudes normalize into the domain')
+    call test%assert_close(sph_grid%normalize_longitude_near_domain(-360.0_dp), 0.0_dp, 1.0e-12_dp, &
+      'longitude normalization maps equivalent values close to the domain')
+    call test%assert_close(sph_grid%map_longitude_for_domain(360.0_dp), 360.0_dp, 1.0e-12_dp, &
+      'longitude mapping preserves the periodic upper boundary')
+    call test%assert_close(sph_grid%map_longitude_for_domain(720.0_dp), 360.0_dp, 1.0e-12_dp, &
+      'longitude mapping preserves repeated periodic upper-bound ties')
+    call test%assert_true(sph_grid%in_cell(360_i4, 1_i4, 360.0_dp, 0.0_dp), &
+      'periodic spherical upper boundary belongs to last cell')
+    call test%assert_false(sph_grid%in_cell(1_i4, 1_i4, 360.0_dp, 0.0_dp), &
+      'periodic spherical upper boundary does not belong to first cell')
+    call test%assert_true(sph_grid%in_cell(1_i4, 1_i4, -360.0_dp, 0.0_dp), &
+      'equivalent spherical longitudes normalize into the domain')
 
     call aux_grid%init(nx=1, ny=1, xllcorner=0.0_dp, yllcorner=0.0_dp, cellsize=1.0_dp, &
       coordsys=cartesian, y_direction=bottom_up)
     allocate(aux_grid%lat_vertices(2, 2), aux_grid%lon_vertices(2, 2))
     aux_grid%lat_vertices = reshape([0.0_dp, 0.0_dp, 1.0_dp, 1.0_dp], [2, 2])
     aux_grid%lon_vertices = reshape([179.0_dp, -179.0_dp, 179.0_dp, -179.0_dp], [2, 2])
-    @assertTrue(aux_grid%in_cell(1_i4, 1_i4, -179.5_dp, 0.5_dp, aux=.true.), message='aux quadrilateral handles dateline-adjacent cells')
-    @assertTrue(aux_grid%in_cell(1_i4, 1_i4, 179.0_dp, 1.0_dp, aux=.true.), message='aux quadrilateral includes edge and vertex hits')
-    @assertFalse(aux_grid%in_cell(1_i4, 1_i4, -177.0_dp, 0.5_dp, aux=.true.), message='aux quadrilateral excludes outside points')
+    call test%assert_true(aux_grid%in_cell(1_i4, 1_i4, -179.5_dp, 0.5_dp, aux=.true.), &
+      'aux quadrilateral handles dateline-adjacent cells')
+    call test%assert_true(aux_grid%in_cell(1_i4, 1_i4, 179.0_dp, 1.0_dp, aux=.true.), &
+      'aux quadrilateral includes edge and vertex hits')
+    call test%assert_false(aux_grid%in_cell(1_i4, 1_i4, -177.0_dp, 0.5_dp, aux=.true.), 'aux quadrilateral excludes outside points')
   end subroutine test_in_cell
 
-  @test
-  subroutine test_closest_cell_by_axes()
+  !> \brief Check closest cell by axes.
+  subroutine test_closest_cell_by_axes(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     logical :: mask(3,2)
     real(dp) :: coords(3,2)
@@ -1650,12 +1688,13 @@ contains
     coords(3,:) = [5.1_dp, 1.2_dp]
     cids = grid%closest_cell_id_by_axes(coords)
 
-    @assertEqual(cids, [1_i8, nodata_i8, 5_i8], message='axis-based lookup returns cell ids and nodata for masked cells')
+    call test%assert_equal(cids, [1_i8, nodata_i8, 5_i8], 'axis-based lookup returns cell ids and nodata for masked cells')
   end subroutine test_closest_cell_by_axes
 
-  @test
-  subroutine test_closest_cell_by_axes_boundaries()
+  !> \brief Check closest cell by axes boundaries.
+  subroutine test_closest_cell_by_axes_boundaries(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp) :: coords(4,2)
     integer(i8) :: cids(4)
@@ -1669,12 +1708,13 @@ contains
     coords(4,:) = [6.0_dp, 4.0_dp]
     cids = grid%closest_cell_id_by_axes(coords)
 
-    @assertEqual(cids, [1_i8, 2_i8, 1_i8, 6_i8], message='axis-based lookup preserves lower-index ties and edge clamping')
+    call test%assert_equal(cids, [1_i8, 2_i8, 1_i8, 6_i8], 'axis-based lookup preserves lower-index ties and edge clamping')
   end subroutine test_closest_cell_by_axes_boundaries
 
-  @test
-  subroutine test_closest_cell_by_axes_top_down()
+  !> \brief Check closest cell by axes top down.
+  subroutine test_closest_cell_by_axes_top_down(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp) :: coords(3,2)
     integer(i8) :: cids(3)
@@ -1687,12 +1727,13 @@ contains
     coords(3,:) = [3.0_dp, 4.0_dp]
     cids = grid%closest_cell_id_by_axes(coords)
 
-    @assertEqual(cids, [1_i8, 3_i8, 2_i8], message='axis-based lookup respects top_down y indexing')
+    call test%assert_equal(cids, [1_i8, 3_i8, 2_i8], 'axis-based lookup respects top_down y indexing')
   end subroutine test_closest_cell_by_axes_top_down
 
-  @test
-  subroutine test_closest_cell_by_axes_spherical()
+  !> \brief Check closest cell by axes spherical.
+  subroutine test_closest_cell_by_axes_spherical(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: global_grid, regional_grid
     real(dp) :: global_coords(6,2), regional_coords(3,2)
     integer(i8) :: global_ids(6), regional_ids(3)
@@ -1710,7 +1751,7 @@ contains
     global_ids = global_grid%closest_cell_id_by_axes(global_coords)
     global_expected = [1_i8, 360_i8, 1_i8, 1_i8, 1_i8, 180_i8]
 
-    @assertEqual(global_ids, global_expected, message='spherical lookup normalizes longitude conventions for interior points')
+    call test%assert_equal(global_ids, global_expected, 'spherical lookup normalizes longitude conventions for interior points')
 
     call regional_grid%init(nx=10, ny=1, xllcorner=10.0_dp, yllcorner=-0.5_dp, cellsize=1.0_dp, &
       coordsys=spherical, y_direction=bottom_up)
@@ -1721,12 +1762,14 @@ contains
     regional_ids = regional_grid%closest_cell_id_by_axes(regional_coords)
     regional_expected = [1_i8, 1_i8, 10_i8]
 
-    @assertEqual(regional_ids, regional_expected, message='regional spherical lookup normalizes longitude but still clamps to the nearest domain edge')
+    call test%assert_equal(regional_ids, regional_expected, &
+      'regional spherical lookup normalizes longitude but still clamps to the nearest domain edge')
   end subroutine test_closest_cell_by_axes_spherical
 
-  @test
-  subroutine test_closest_cell_by_axes_wide_grid()
+  !> \brief Check closest cell by axes wide grid.
+  subroutine test_closest_cell_by_axes_wide_grid(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp) :: coords(3,2)
     integer(i8) :: cids(3)
@@ -1739,12 +1782,13 @@ contains
     coords(3,:) = [0.0_dp, 0.5_dp]
     cids = grid%closest_cell_id_by_axes(coords)
 
-    @assertEqual(cids, [100000_i8, 400000_i8, 1_i8], message='axis-based lookup scales to wide grids without axis temporaries')
+    call test%assert_equal(cids, [100000_i8, 400000_i8, 1_i8], 'axis-based lookup scales to wide grids without axis temporaries')
   end subroutine test_closest_cell_by_axes_wide_grid
 
-  @test
-  subroutine test_aux_vertices_and_bounds()
+  !> \brief Check aux vertices and bounds.
+  subroutine test_aux_vertices_and_bounds(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp), allocatable :: latb(:,:,:), lonb(:,:,:)
 
@@ -1755,19 +1799,20 @@ contains
     grid%lon = reshape([0.0_dp, 1.0_dp, 0.0_dp, 1.0_dp], [2,2])
 
     call grid%estimate_aux_vertices()
-    @assertTrue(grid%has_aux_vertices(), message='aux vertices estimated')
+    call test%assert_true(grid%has_aux_vertices(), 'aux vertices estimated')
 
     latb = grid%lat_bounds()
     lonb = grid%lon_bounds()
-    @assertEqual(latb(1,1,1), -0.5_dp, tolerance=1.0e-4_dp)
-    @assertEqual(latb(3,2,2), 1.5_dp, tolerance=1.0e-4_dp)
-    @assertEqual(lonb(2,1,1), 0.5_dp, tolerance=1.0e-4_dp)
-    @assertEqual(lonb(4,1,2), -0.5_dp, tolerance=1.0e-4_dp)
+    call test%assert_close(latb(1,1,1), -0.5_dp, 1.0e-4_dp)
+    call test%assert_close(latb(3,2,2), 1.5_dp, 1.0e-4_dp)
+    call test%assert_close(lonb(2,1,1), 0.5_dp, 1.0e-4_dp)
+    call test%assert_close(lonb(4,1,2), -0.5_dp, 1.0e-4_dp)
   end subroutine test_aux_vertices_and_bounds
 
-  @test
-  subroutine test_data_container_move_and_deallocate()
+  !> \brief Check data container move and deallocate.
+  subroutine test_data_container_move_and_deallocate(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(data_t) :: data
     integer(i4), allocatable :: di4(:,:)
     real(dp), allocatable :: ddp(:,:)
@@ -1779,57 +1824,59 @@ contains
     data%dtype = "i32"
     allocate(data%data_i4(1,1), source=42_i4)
     call data%move(di4)
-    @assertEqual(di4(1,1), 42_i4)
+    call test%assert_equal(di4(1,1), 42_i4)
     call data%deallocate()
 
     data%dtype = "f64"
     allocate(data%data_dp(1,1), source=2.5_dp)
     call data%move(ddp)
-    @assertEqual(ddp(1,1), 2.5_dp, tolerance=1.0e-4_dp)
+    call test%assert_close(ddp(1,1), 2.5_dp, 1.0e-4_dp)
     call data%deallocate()
 
     data%dtype = "i8"
     allocate(data%data_i1(1,1), source=7_i1)
     call data%move(di1)
-    @assertEqual(di1(1,1), 7_i1)
+    call test%assert_equal(di1(1,1), 7_i1)
 
     data%dtype = "i16"
     allocate(data%data_i2(1,1), source=8_i2)
     call data%move(di2)
-    @assertEqual(di2(1,1), 8_i2)
+    call test%assert_equal(di2(1,1), 8_i2)
 
     data%dtype = "i64"
     allocate(data%data_i8(1,1), source=9_i8)
     call data%move(di8)
-    @assertEqual(di8(1,1), 9_i8)
+    call test%assert_equal(di8(1,1), 9_i8)
 
     data%dtype = "f32"
     allocate(data%data_sp(1,1), source=1.5_sp)
     call data%move(dsp)
-    @assertEqual(dsp(1,1), 1.5_sp, tolerance=1.0e-6_sp)
+    call test%assert_close(dsp(1,1), 1.5_sp, 1.0e-6_sp)
     call data%deallocate()
   end subroutine test_data_container_move_and_deallocate
 
-  @test
-  subroutine test_gen_grid_variants()
+  !> \brief Check the grid derivation entry points.
+  subroutine test_gen_grid_variants(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: base, coarse, fine
 
     call base%init(nx=4, ny=4, cellsize=1.0_dp, coordsys=cartesian, y_direction=bottom_up)
     call base%gen_grid(coarse, upscaling_factor=2, estimate_area=.true., area_method=area_full)
-    @assertEqual(coarse%nx, 2)
-    @assertEqual(coarse%ny, 2)
-    @assertEqual(coarse%cellsize, 2.0_dp, tolerance=1.0e-4_dp)
+    call test%assert_equal(coarse%nx, 2)
+    call test%assert_equal(coarse%ny, 2)
+    call test%assert_close(coarse%cellsize, 2.0_dp, 1.0e-4_dp)
 
     call base%gen_grid(fine, downscaling_factor=2, estimate_area=.true., area_method=area_count)
-    @assertEqual(fine%nx, 8)
-    @assertEqual(fine%ny, 8)
-    @assertEqual(fine%cellsize, 0.5_dp, tolerance=1.0e-4_dp)
+    call test%assert_equal(fine%nx, 8)
+    call test%assert_equal(fine%ny, 8)
+    call test%assert_close(fine%cellsize, 0.5_dp, 1.0e-4_dp)
   end subroutine test_gen_grid_variants
 
-  @test
-  subroutine test_pack_unpack_variants()
+  !> \brief Check pack unpack variants.
+  subroutine test_pack_unpack_variants(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     logical :: mask(3,2)
     real(sp) :: rsp(3,2)
@@ -1881,9 +1928,9 @@ contains
     pack_i4 = grid%pack(di4)
     pack_i8 = grid%pack(di8)
     pack_lgt = grid%pack(dlgt)
-    @assertEqual(pack_sp, [1.0_sp, 3.0_sp, 4.0_sp, 5.0_sp], tolerance=1.0e-6_sp)
-    @assertEqual(pack_i4, [1_i4, 3_i4, 4_i4, 5_i4])
-    @assertEqual(pack_lgt, [.true., .false., .true., .false.])
+    call test%assert_close(pack_sp, [1.0_sp, 3.0_sp, 4.0_sp, 5.0_sp], 1.0e-6_sp)
+    call test%assert_equal(pack_i4, [1_i4, 3_i4, 4_i4, 5_i4])
+    call test%assert_equal(pack_lgt, [.true., .false., .true., .false.])
 
     allocate(out_sp(nc), out_dp(nc), out_i1(nc), out_i2(nc), out_i4(nc), out_i8(nc), out_lgt(nc))
     call grid%pack_into(rsp, out_sp)
@@ -1893,8 +1940,8 @@ contains
     call grid%pack_into(di4, out_i4)
     call grid%pack_into(di8, out_i8)
     call grid%pack_into(dlgt, out_lgt)
-    @assertEqual(out_sp, pack_sp, tolerance=1.0e-6_sp)
-    @assertEqual(out_i8, [1_i8, 3_i8, 4_i8, 5_i8])
+    call test%assert_close(out_sp, pack_sp, 1.0e-6_sp)
+    call test%assert_equal(out_i8, [1_i8, 3_i8, 4_i8, 5_i8])
 
     allocate(up_sp(3,2), up_dp(3,2), up_i1(3,2), up_i2(3,2), up_i4(3,2), up_i8(3,2), up_lgt(3,2))
     up_sp = grid%unpack(pack_sp)
@@ -1904,12 +1951,12 @@ contains
     up_i4 = grid%unpack(pack_i4)
     up_i8 = grid%unpack(pack_i8)
     up_lgt = grid%unpack(pack_lgt)
-    @assertEqual(up_sp(2,1), nodata_sp)
-    @assertEqual(up_i1(3,2), nodata_i1)
-    @assertEqual(up_i2(3,2), nodata_i2)
-    @assertEqual(up_i4(2,1), nodata_i4)
-    @assertEqual(up_i8(2,1), nodata_i8)
-    @assertEqual(up_lgt(2,1), .false.)
+    call test%assert_equal(up_sp(2,1), nodata_sp)
+    call test%assert_equal(up_i1(3,2), nodata_i1)
+    call test%assert_equal(up_i2(3,2), nodata_i2)
+    call test%assert_equal(up_i4(2,1), nodata_i4)
+    call test%assert_equal(up_i8(2,1), nodata_i8)
+    call test%assert_equal(up_lgt(2,1), .false.)
 
     up_sp = 0.0_sp; up_dp = 0.0_dp
     up_i1 = 0_i1; up_i2 = 0_i2; up_i4 = 0_i4; up_i8 = 0_i8; up_lgt = .false.
@@ -1920,16 +1967,17 @@ contains
     call grid%unpack_into(pack_i4, up_i4)
     call grid%unpack_into(pack_i8, up_i8)
     call grid%unpack_into(pack_lgt, up_lgt)
-    @assertEqual(up_dp(1,1), 1.0_dp, tolerance=1.0e-4_dp)
-    @assertEqual(up_sp(1,2), 4.0_sp, tolerance=1.0e-6_sp)
-    @assertEqual(up_i4(1,1), 1_i4)
-    @assertEqual(up_i4(3,1), 3_i4)
-    @assertEqual(up_lgt(3,2), .false.)
+    call test%assert_close(up_dp(1,1), 1.0_dp, 1.0e-4_dp)
+    call test%assert_close(up_sp(1,2), 4.0_sp, 1.0e-6_sp)
+    call test%assert_equal(up_i4(1,1), 1_i4)
+    call test%assert_equal(up_i4(3,1), 3_i4)
+    call test%assert_equal(up_lgt(3,2), .false.)
   end subroutine test_pack_unpack_variants
 
-  @test
-  subroutine test_upscale_and_file_io()
+  !> \brief Check upscale and file I/O.
+  subroutine test_upscale_and_file_io(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: fine, coarse, restart_grid
     type(NcDataset) :: nc
     type(NcVariable) :: var
@@ -1953,20 +2001,20 @@ contains
 
     call coarse%init(nx=2, ny=2, cellsize=2.0_dp, coordsys=cartesian, y_direction=bottom_up)
     call coarse%upscale_aux_coords(fine)
-    @assertTrue(coarse%has_aux_coords(), message='coarse gained aux coords')
+    call test%assert_true(coarse%has_aux_coords(), 'coarse gained aux coords')
 
     call coarse%to_restart(nc_path, mask=.true., area=.true.)
     call restart_grid%from_restart(nc_path)
-    @assertTrue(restart_grid%is_matching(coarse, aux=.true.), message='restart grid matches original structure and aux data')
-    @assertEqual(restart_grid%cell_area, coarse%cell_area, tolerance=1.0e-4_dp, message='restart grid area matches original')
+    call test%assert_true(restart_grid%is_matching(coarse, aux=.true.), 'restart grid matches original structure and aux data')
+    call test%assert_close(restart_grid%cell_area, coarse%cell_area, 1.0e-4_dp, 'restart grid area matches original')
 
     nc = NcDataset(nc_path, "r")
     var = nc%getVariable("mask")
     call var%getData(mask_out)
-    @assertEqual(shape(mask_out, kind=i4), [2,2])
+    call test%assert_equal(shape(mask_out, kind=i4), [2,2])
     var = nc%getVariable("area")
     call var%getData(area_out)
-    @assertEqual(area_out(1,1), coarse%cell_area(1), tolerance=1.0e-4_dp)
+    call test%assert_close(area_out(1,1), coarse%cell_area(1), 1.0e-4_dp)
 
     call nc%close()
 
@@ -1974,7 +2022,7 @@ contains
     z_dim = nc%setDimension("z", 1_i4)
     z_var = nc%setVariable("z", "f64", [z_dim])
     call z_var%setAttribute("axis", "Z")
-    @assertTrue(is_z_axis(z_var))
+    call test%assert_true(is_z_axis(z_var))
     call nc%close()
 
     data_dp = reshape([1.0_dp, 2.0_dp, 3.0_dp, 4.0_dp], [2,2])
@@ -1982,15 +2030,16 @@ contains
       cellsize=1.0_dp, nodata=nodata_dp, data=transpose(data_dp), y_direction=bottom_up, is_xy=.false.)
   end subroutine test_upscale_and_file_io
 
-  @test
-  subroutine test_periodic_and_cover_checks()
+  !> \brief Check periodic and cover checks.
+  subroutine test_periodic_and_cover_checks(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: cart, sph, coarse, fine
 
     call cart%init(nx=10, ny=1, cellsize=1.0_dp, coordsys=cartesian)
     call sph%init(nx=360, ny=1, cellsize=1.0_dp, coordsys=spherical)
-    @assertFalse(cart%is_periodic())
-    @assertTrue(sph%is_periodic())
+    call test%assert_false(cart%is_periodic())
+    call test%assert_true(sph%is_periodic())
 
     call coarse%init(nx=2, ny=2, cellsize=2.0_dp, coordsys=cartesian, y_direction=bottom_up)
     call fine%init(nx=4, ny=4, cellsize=1.0_dp, coordsys=cartesian, y_direction=bottom_up)
@@ -1999,13 +2048,14 @@ contains
 
     coarse = fine%derive_coarse_grid(target_resolution=2.0_dp)
     fine = coarse%derive_fine_grid(target_resolution=1.0_dp)
-    @assertEqual(coarse%cellsize, 2.0_dp, tolerance=1.0e-4_dp)
-    @assertEqual(fine%cellsize, 1.0_dp, tolerance=1.0e-4_dp)
+    call test%assert_close(coarse%cellsize, 2.0_dp, 1.0e-4_dp)
+    call test%assert_close(fine%cellsize, 1.0_dp, 1.0e-4_dp)
   end subroutine test_periodic_and_cover_checks
 
-  @test
-  subroutine test_ascii_roundtrip()
+  !> \brief Round-trip grid data through an ASCII file.
+  subroutine test_ascii_roundtrip(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     real(dp) :: d_in(2,2), d_ref(2,2)
     real(dp), allocatable :: d_out_dp(:,:)
@@ -2021,17 +2071,18 @@ contains
       cellsize=1.0_dp, nodata=nodata_dp, data=d_in, y_direction=bottom_up)
     call read_ascii_grid(path_dp, d_out_dp, y_direction=bottom_up)
     d_ref = reshape([1.0_dp, 2.0_dp, 3.0_dp, 4.0_dp], [2,2])
-    @assertEqual(d_out_dp, d_ref, tolerance=1.0e-4_dp)
+    call test%assert_close(d_out_dp, d_ref, 1.0e-4_dp)
 
     call write_ascii_grid(path_i4, ncols=2, nrows=2, xllcorner=0.0_dp, yllcorner=0.0_dp, &
       cellsize=1.0_dp, nodata=nodata_i4, data=i_in, y_direction=bottom_up)
     call read_ascii_grid(path_i4, i_out, y_direction=bottom_up)
-    @assertEqual(i_out, i_in)
+    call test%assert_equal(i_out, i_in)
   end subroutine test_ascii_roundtrip
 
-  @test
-  subroutine test_netcdf_helpers()
+  !> \brief Check NetCDF reads of auxiliary coordinates and data.
+  subroutine test_netcdf_helpers(test)
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
     type(NcDataset) :: nc
     type(NcVariable) :: var
@@ -2062,51 +2113,54 @@ contains
     call nc%close()
 
     call grid%aux_from_netcdf(path, lat="lat", lon="lon")
-    @assertTrue(grid%has_aux_coords())
-    @assertEqual(grid%lat(2,2), 1.0_dp, tolerance=1.0e-4_dp)
+    call test%assert_true(grid%has_aux_coords())
+    if (grid%has_aux_coords()) then
+      call test%assert_close(grid%lat(2,2), 1.0_dp, 1.0e-4_dp)
+    end if
 
     data%dtype = "f64"
     nc = NcDataset(path, "r")
     var = nc%getVariable("aux")
     call data_from_var(var, data, flip_y=.false.)
-    @assertEqual(data%data_dp(1,1), 1.0_dp, tolerance=1.0e-4_dp)
+    call test%assert_close(data%data_dp(1,1), 1.0_dp, 1.0e-4_dp)
     call nc%close()
   end subroutine test_netcdf_helpers
 
-  @test
-  subroutine test_grid_destroy()
+  !> \brief Check that destroying a grid clears its owned storage.
+  subroutine test_grid_destroy(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: grid
 
     call grid%destroy()
     call grid%destroy()
-    @assertEqual(grid%ncells, 0_i8)
+    call test%assert_equal(grid%ncells, 0_i8)
 
     call grid%init(nx=2_i4, ny=2_i4, cellsize=1.0_dp, coordsys=cartesian)
     allocate(grid%lat(2, 2), grid%lon(2, 2))
     allocate(grid%lat_vertices(3, 3), grid%lon_vertices(3, 3))
     call grid%init(nx=1_i4, ny=1_i4, cellsize=2.0_dp, coordsys=cartesian)
-    @assertFalse(allocated(grid%lat))
-    @assertFalse(allocated(grid%lon))
-    @assertFalse(allocated(grid%lat_vertices))
-    @assertFalse(allocated(grid%lon_vertices))
-    @assertEqual(grid%ncells, 1_i8)
+    call test%assert_false(allocated(grid%lat))
+    call test%assert_false(allocated(grid%lon))
+    call test%assert_false(allocated(grid%lat_vertices))
+    call test%assert_false(allocated(grid%lon_vertices))
+    call test%assert_equal(grid%ncells, 1_i8)
 
     call grid%destroy()
     call grid%destroy()
-    @assertEqual(grid%nx, 0_i4)
-    @assertEqual(grid%ny, 0_i4)
-    @assertEqual(grid%ncells, 0_i8)
-    @assertEqual(grid%coordsys, cartesian)
-    @assertEqual(grid%y_direction, top_down)
-    @assertEqual(grid%cellsize, 0.0_dp, tolerance=0.0_dp)
-    @assertFalse(allocated(grid%cell_area))
-    @assertFalse(allocated(grid%cell_ij))
-    @assertFalse(allocated(grid%mask))
-    @assertFalse(allocated(grid%mask_col_cnt))
-    @assertFalse(allocated(grid%mask_cum_col_cnt))
+    call test%assert_equal(grid%nx, 0_i4)
+    call test%assert_equal(grid%ny, 0_i4)
+    call test%assert_equal(grid%ncells, 0_i8)
+    call test%assert_equal(grid%coordsys, cartesian)
+    call test%assert_equal(grid%y_direction, top_down)
+    call test%assert_close(grid%cellsize, 0.0_dp, 0.0_dp)
+    call test%assert_false(allocated(grid%cell_area))
+    call test%assert_false(allocated(grid%cell_ij))
+    call test%assert_false(allocated(grid%mask))
+    call test%assert_false(allocated(grid%mask_col_cnt))
+    call test%assert_false(allocated(grid%mask_cum_col_cnt))
 
     call grid%init(nx=2_i4, ny=1_i4, cellsize=1.0_dp)
-    @assertEqual(grid%ncells, 2_i8)
+    call test%assert_equal(grid%ncells, 2_i8)
   end subroutine test_grid_destroy
 
-end module test_mo_grid
+end program test_mo_grid

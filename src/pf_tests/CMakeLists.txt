@@ -3,10 +3,11 @@ set (LIB_NAME forces)
 # NAG selects the IEEE mode when compiling each test's main program.
 add_compile_options("$<$<COMPILE_LANG_AND_ID:Fortran,NAG>:-ieee=full>")
 
-# Coverage must include the pFUnit suites rather than silently skip them.
+# Discover pFUnit for coverage builds and optional legacy suites.
+file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
 if(FORCES_WITH_COVERAGE)
   find_package(PFUNIT REQUIRED)
-else()
+elseif(testsourcefiles)
   find_package(PFUNIT QUIET)
 endif()
 # copy files
@@ -29,6 +30,7 @@ add_forces_unittest(test_mo_datetime.f90)
 add_forces_unittest(test_mo_eckhardt_filter.f90)
 add_forces_unittest(test_mo_forces_message.f90)
 add_forces_unittest(test_mo_glob.f90)
+add_forces_unittest(test_mo_grid_scaler.f90)
 add_forces_unittest(test_mo_histogram.f90)
 add_forces_unittest(test_mo_integrate.f90)
 add_forces_unittest(test_mo_julian.f90)
@@ -61,6 +63,7 @@ add_forces_unittest(test_mo_timeseries.f90)
 add_forces_unittest(test_mo_utils.f90)
 
 if(FORCES_WITH_NETCDF)
+  add_forces_unittest(test_mo_grid.f90)
   add_forces_unittest(test_mo_grid_io.f90)
   add_forces_unittest(test_mo_netcdf.f90)
   add_forces_unittest(test_mo_netcdf_wrapper.f90)
@@ -251,8 +254,6 @@ add_test(NAME test_mo_string_recover_get
     -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
 
 if(PFUNIT_FOUND)
-  set(pfunit_suffix ".pf")
-  file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
   if (NOT FORCES_WITH_NETCDF)
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_grid.pf$")
   endif()
@@ -264,86 +265,85 @@ if(PFUNIT_FOUND)
     list(APPEND testnames ${testname})
   endforeach()
 
-  if("test_mo_grid.pf" IN_LIST testsourcefiles OR "test_mo_grid_scaler.pf" IN_LIST testsourcefiles)
-    add_executable(grid_offset_error grid_offset_error.f90)
-    target_link_libraries(grid_offset_error PRIVATE ${LIB_NAME})
-    foreach(suite test_mo_grid test_mo_grid_scaler)
-      if(TARGET ${suite})
-        add_dependencies(${suite} grid_offset_error)
-      endif()
-    endforeach()
-    set(offset_error_cases
-      "fractional|check_offset: lower-left displacement must be an integer"
-      "offset_range|check_offset: displacement is outside"
-      "offset_range_negative|check_offset: displacement is outside"
-      "offset_range_large|check_offset: displacement is outside"
-      "offset_nonfinite|check_offset: origins, cell size and tolerance must be finite"
-      "lost_coverage|active fine cell outside coarse extent"
-      "uncovered_mask|fine cells outside of coarse mask"
-      "unfilled_mask|coarse cells without any filling fine cells found"
-      "fine_padding|derive_fine_grid: fine extent must lie inside"
-      "fine_excludes|derive_fine_grid: llcorner excludes required source cells"
-      "coarse_empty|derive_coarse_grid: each coarse cell must overlap"
-      "coarse_excludes|derive_coarse_grid: llcorner excludes required source cells"
-      "origin_fractional|check_offset: lower-left displacement must be an integer"
-      "fine_origin_fractional|check_offset: lower-left displacement must be an integer"
-      "origin_nonfinite|check_offset: origins, cell size and tolerance must be finite"
-      "dims_zero|derive_coarse_grid: derived dimensions are out of range"
-      "fine_dims_negative|derive_fine_grid: derived dimensions are out of range"
-      "coarse_pad_upper|derive_coarse_grid: each coarse cell must overlap"
-      "fine_pad_upper|derive_fine_grid: fine extent must lie inside"
-      "coarse_excludes_no_aux|derive_coarse_grid: llcorner excludes required source cells"
-      "fine_excludes_no_aux|derive_fine_grid: llcorner excludes required source cells"
-      "coarse_dimension_overflow|derive_coarse_grid: derived dimensions are out of range"
-      "fine_dimension_overflow|derive_fine_grid: derived dimensions are out of range"
-      "mask_origin_fractional|check_offset: lower-left displacement must be an integer"
-      "mask_fine_origin_fractional|check_offset: lower-left displacement must be an integer"
-      "mask_origin_nonfinite|check_offset: origins, cell size and tolerance must be finite"
-      "mask_origin_excludes|grid % mask_extent: origin excludes required source cells"
-      "mask_fine_origin_excludes|grid % mask_extent: origin excludes required source cells"
-      "mask_empty_excludes|grid % mask_extent: origin excludes required source cells"
-      "mask_coarse_dimension_overflow|grid % mask_extent: derived dimensions are out of range"
-      "mask_fine_dimension_overflow|grid % mask_extent: derived dimensions are out of range"
-      "mask_resolution_ratio|check_factor: Two resolutions"
-      "mask_resolution_nonfinite|grid % mask_extent: target resolution must be finite"
-      "periodic_up_west|scaler: active target cells cross the periodic source longitude boundary"
-      "periodic_up_east|scaler: active target cells cross the periodic source longitude boundary"
-      "periodic_up_fill|scaler: active target cells cross the periodic source longitude boundary"
-      "periodic_down_west|scaler: active target cells cross the periodic source longitude boundary"
-      "periodic_down_east|scaler: active target cells cross the periodic source longitude boundary"
-      "periodic_equal_east|scaler: active target cells cross the periodic source longitude boundary"
-      "periodic_global_up|scaler: periodic grids must use the same longitude interval"
-      "periodic_global_down|scaler: periodic grids must use the same longitude interval"
-      "periodic_global_equal|scaler: periodic grids must use the same longitude interval"
-      "periodic_coarse_west|derive_coarse_grid: longitude extent exceeds periodic source"
-      "periodic_coarse_east|derive_coarse_grid: longitude extent exceeds periodic source"
-      "periodic_coarse_empty|derive_coarse_grid: longitude extent exceeds periodic source"
-      "periodic_coarse_default|derive_coarse_grid: longitude extent exceeds periodic source"
-      "periodic_mask_padding|derive_coarse_grid: longitude extent exceeds periodic source"
-      "periodic_fine_west|derive_fine_grid: longitude extent exceeds periodic source"
-      "periodic_fine_east|derive_fine_grid: longitude extent exceeds periodic source"
-      "periodic_fine_default|derive_fine_grid: longitude extent exceeds periodic source"
-      "no_overlap|active coarse cell outside fine extent"
-      "coordinate_system|grids don't use the same coordinate system"
-      "resolution_ratio|check_factor: Two resolutions"
-      "equal_mask|coarse cells without any filling fine cells found"
-      "equal_fill_geometry|active coarse cell outside fine extent"
-      "equal_no_donor|no valid target result is available to fill missing cells"
-      "equal_real_fraction|class fraction upscaling operator not supported for real input data"
-      "equal_integer_fraction|class fraction upscaling operator not supported for integer output data"
-      "fill_geometry|active fine cell outside coarse extent")
-    foreach(error_case IN LISTS offset_error_cases)
-      string(REPLACE "|" ";" case_parts "${error_case}")
-      list(GET case_parts 0 case_name)
-      list(GET case_parts 1 expected)
-      add_test(NAME test_mo_grid_offset_${case_name}
-        COMMAND ${CMAKE_COMMAND}
-          "-DPROGRAM=$<TARGET_FILE:grid_offset_error>"
-          "-DCASE=${case_name}"
-          "-DEXPECTED=${expected}"
-          -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_grid_offset_error.cmake")
-    endforeach()
-  endif()
-else()
+elseif(testsourcefiles)
   message(STATUS "FORCES: pFUnit unavailable, skipping pFUnit suites")
 endif()
+
+add_executable(grid_offset_error grid_offset_error.f90)
+target_link_libraries(grid_offset_error PRIVATE ${LIB_NAME})
+foreach(suite test_mo_grid test_mo_grid_scaler)
+  if(TARGET ${suite})
+    add_dependencies(${suite} grid_offset_error)
+  endif()
+endforeach()
+set(offset_error_cases
+  "fractional|check_offset: lower-left displacement must be an integer"
+  "offset_range|check_offset: displacement is outside"
+  "offset_range_negative|check_offset: displacement is outside"
+  "offset_range_large|check_offset: displacement is outside"
+  "offset_nonfinite|check_offset: origins, cell size and tolerance must be finite"
+  "lost_coverage|active fine cell outside coarse extent"
+  "uncovered_mask|fine cells outside of coarse mask"
+  "unfilled_mask|coarse cells without any filling fine cells found"
+  "fine_padding|derive_fine_grid: fine extent must lie inside"
+  "fine_excludes|derive_fine_grid: llcorner excludes required source cells"
+  "coarse_empty|derive_coarse_grid: each coarse cell must overlap"
+  "coarse_excludes|derive_coarse_grid: llcorner excludes required source cells"
+  "origin_fractional|check_offset: lower-left displacement must be an integer"
+  "fine_origin_fractional|check_offset: lower-left displacement must be an integer"
+  "origin_nonfinite|check_offset: origins, cell size and tolerance must be finite"
+  "dims_zero|derive_coarse_grid: derived dimensions are out of range"
+  "fine_dims_negative|derive_fine_grid: derived dimensions are out of range"
+  "coarse_pad_upper|derive_coarse_grid: each coarse cell must overlap"
+  "fine_pad_upper|derive_fine_grid: fine extent must lie inside"
+  "coarse_excludes_no_aux|derive_coarse_grid: llcorner excludes required source cells"
+  "fine_excludes_no_aux|derive_fine_grid: llcorner excludes required source cells"
+  "coarse_dimension_overflow|derive_coarse_grid: derived dimensions are out of range"
+  "fine_dimension_overflow|derive_fine_grid: derived dimensions are out of range"
+  "mask_origin_fractional|check_offset: lower-left displacement must be an integer"
+  "mask_fine_origin_fractional|check_offset: lower-left displacement must be an integer"
+  "mask_origin_nonfinite|check_offset: origins, cell size and tolerance must be finite"
+  "mask_origin_excludes|grid % mask_extent: origin excludes required source cells"
+  "mask_fine_origin_excludes|grid % mask_extent: origin excludes required source cells"
+  "mask_empty_excludes|grid % mask_extent: origin excludes required source cells"
+  "mask_coarse_dimension_overflow|grid % mask_extent: derived dimensions are out of range"
+  "mask_fine_dimension_overflow|grid % mask_extent: derived dimensions are out of range"
+  "mask_resolution_ratio|check_factor: Two resolutions"
+  "mask_resolution_nonfinite|grid % mask_extent: target resolution must be finite"
+  "periodic_up_west|scaler: active target cells cross the periodic source longitude boundary"
+  "periodic_up_east|scaler: active target cells cross the periodic source longitude boundary"
+  "periodic_up_fill|scaler: active target cells cross the periodic source longitude boundary"
+  "periodic_down_west|scaler: active target cells cross the periodic source longitude boundary"
+  "periodic_down_east|scaler: active target cells cross the periodic source longitude boundary"
+  "periodic_equal_east|scaler: active target cells cross the periodic source longitude boundary"
+  "periodic_global_up|scaler: periodic grids must use the same longitude interval"
+  "periodic_global_down|scaler: periodic grids must use the same longitude interval"
+  "periodic_global_equal|scaler: periodic grids must use the same longitude interval"
+  "periodic_coarse_west|derive_coarse_grid: longitude extent exceeds periodic source"
+  "periodic_coarse_east|derive_coarse_grid: longitude extent exceeds periodic source"
+  "periodic_coarse_empty|derive_coarse_grid: longitude extent exceeds periodic source"
+  "periodic_coarse_default|derive_coarse_grid: longitude extent exceeds periodic source"
+  "periodic_mask_padding|derive_coarse_grid: longitude extent exceeds periodic source"
+  "periodic_fine_west|derive_fine_grid: longitude extent exceeds periodic source"
+  "periodic_fine_east|derive_fine_grid: longitude extent exceeds periodic source"
+  "periodic_fine_default|derive_fine_grid: longitude extent exceeds periodic source"
+  "no_overlap|active coarse cell outside fine extent"
+  "coordinate_system|grids don't use the same coordinate system"
+  "resolution_ratio|check_factor: Two resolutions"
+  "equal_mask|coarse cells without any filling fine cells found"
+  "equal_fill_geometry|active coarse cell outside fine extent"
+  "equal_no_donor|no valid target result is available to fill missing cells"
+  "equal_real_fraction|class fraction upscaling operator not supported for real input data"
+  "equal_integer_fraction|class fraction upscaling operator not supported for integer output data"
+  "fill_geometry|active fine cell outside coarse extent")
+foreach(error_case IN LISTS offset_error_cases)
+  string(REPLACE "|" ";" case_parts "${error_case}")
+  list(GET case_parts 0 case_name)
+  list(GET case_parts 1 expected)
+  add_test(NAME test_mo_grid_offset_${case_name}
+    COMMAND ${CMAKE_COMMAND}
+      "-DPROGRAM=$<TARGET_FILE:grid_offset_error>"
+      "-DCASE=${case_name}"
+      "-DEXPECTED=${expected}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_grid_offset_error.cmake")
+endforeach()
