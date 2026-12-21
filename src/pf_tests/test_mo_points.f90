@@ -323,7 +323,7 @@ contains
     type(var) :: meta
     real(dp) :: values_1(3), values_2(3), read_values(3)
     real(dp), allocatable :: read_chunk(:, :), read_series_matrix(:, :), read_series(:)
-    real(dp) :: slice_data(3, 2), series_data(2, 3)
+    real(dp) :: slice_data(3, 2), expected_slice_series(2, 3), series_data(2, 3)
     integer(i4) :: codes_1(3), codes_2(3), station_ids(3)
     integer(i4), allocatable :: read_codes(:), read_station_ids(:)
     integer(i4) :: tvals(2), tbnds(2, 2)
@@ -514,8 +514,10 @@ contains
     call inp%read("series", read_values, current_time=datetime("1990-01-02"))
     call test%assert_close(read_values, (series_data(1, :)), 1.0e-12_dp)
     call inp%read_series("slice", read_series_matrix, datetime("1990-01-01"), datetime("1990-01-03"))
+    ! Materialize the transposed reference before passing it to the assumed-rank assertion.
+    expected_slice_series = transpose(slice_data)
     if (check_matrix_shape(test, read_series_matrix, [2_i4, 3_i4], "read_series_matrix")) then
-      call test%assert_close(read_series_matrix, transpose(slice_data), 1.0e-12_dp)
+      call test%assert_close(read_series_matrix, expected_slice_series, 1.0e-12_dp, "slice read in time-by-point order")
     end if
     call inp%read_series("series", read_series_matrix, datetime("1990-01-01"), datetime("1990-01-03"))
     if (check_matrix_shape(test, read_series_matrix, [2_i4, 3_i4], "read_series_matrix")) then
