@@ -84,16 +84,16 @@ contains
         call append(matrix4_i4, matrix3_i4)
         call test%assert_equal(matrix4_i4, reshape((/ 4_i4,4_i4, 4_i4,4_i4, 4_i4,4_i4 /), (/ 2,3 /)), message)
 
-        message='Test append i4: matrix2 (less columns) appended by matrix3 (more columns).&
-                 Columns maintained with scalar fill 7_i4'
+        message = 'Test append i4: matrix2 (less columns) appended by matrix3 (more columns). ' // &
+          'Columns maintained with scalar fill 7_i4'
         call append(matrix2_i4, matrix3_i4, fill_value= 7_i4)
         allocate(mplaceholder_i4(5,3))
         mplaceholder_i4 = reshape((/ 3_i4,3_i4,3_i4,4_i4,4_i4, 3_i4,3_i4,3_i4,4_i4,4_i4, 7_i4,7_i4,7_i4,4_i4,4_i4 /), (/ 5,3 /))
         call test%assert_equal(matrix2_i4, mplaceholder_i4, message)
         deallocate(mplaceholder_i4)
 
-        message='Test append i4: matrix4 (more columns) appended by matrix5 (less columns).& 
-                 Columns maintained with scalar fill 7_i4'
+        message = 'Test append i4: matrix4 (more columns) appended by matrix5 (less columns). ' // &
+          'Columns maintained with scalar fill 7_i4'
         call append(matrix4_i4, matrix5_i4, fill_value= 7_i4)
         allocate(mplaceholder_i4(4,3))
         mplaceholder_i4 = reshape((/ 4_i4,4_i4,6_i4,6_i4, 4_i4,4_i4,6_i4,6_i4, 4_i4,4_i4,7_i4,7_i4 /), (/ 4,3 /))
@@ -327,16 +327,16 @@ contains
         call append(matrix4_i8, matrix3_i8)
         call test%assert_equal(matrix4_i8, reshape((/ 4_i8,4_i8, 4_i8,4_i8, 4_i8,4_i8 /), (/ 2,3 /)), message)
 
-        message='Test append i8: matrix2 (less columns) appended by matrix3 (more columns).&
-                Columns maintained with scalar fill 7_i8'
+        message = 'Test append i8: matrix2 (less columns) appended by matrix3 (more columns). ' // &
+          'Columns maintained with scalar fill 7_i8'
         call append(matrix2_i8, matrix3_i8, fill_value= 7_i8)
         allocate(mplaceholder_i8(5,3))
         mplaceholder_i8 = reshape((/ 3_i8,3_i8,3_i8,4_i8,4_i8, 3_i8,3_i8,3_i8,4_i8,4_i8, 7_i8,7_i8,7_i8,4_i8,4_i8 /), (/ 5,3 /))
         call test%assert_equal(matrix2_i8, mplaceholder_i8, message)
         deallocate(mplaceholder_i8)
 
-        message='Test append i8: matrix4 (more columns) appended by matrix5 (less columns).&
-                Columns maintained with scalar fill 7_i8'
+        message = 'Test append i8: matrix4 (more columns) appended by matrix5 (less columns). ' // &
+          'Columns maintained with scalar fill 7_i8'
         call append(matrix4_i8, matrix5_i8, fill_value= 7_i8)
         allocate(mplaceholder_i8(4,3))
         mplaceholder_i8 = reshape((/ 4_i8,4_i8,6_i8,6_i8, 4_i8,4_i8,6_i8,6_i8, 4_i8,4_i8,7_i8,7_i8 /), (/ 4,3 /))
@@ -752,8 +752,8 @@ contains
         call test%assert_equal(matrix4_dp, mplaceholder_dp, message)
         deallocate(mplaceholder_dp)
 
-        message='Test append dp: matrix2 (less columns) appended by matrix3 (more columns).& 
-                Columns maintained with scalar fill 7_dp'
+        message = 'Test append dp: matrix2 (less columns) appended by matrix3 (more columns). ' // &
+          'Columns maintained with scalar fill 7_dp'
         call append(matrix2_dp, matrix3_dp, fill_value= 7.0_dp)
         allocate(mplaceholder_dp(5,3))
         mplaceholder_dp = reshape((/ 3.0_dp,3.0_dp,3.0_dp,4.0_dp,4.0_dp, &
@@ -762,8 +762,8 @@ contains
         call test%assert_equal(matrix2_dp, mplaceholder_dp, message)
         deallocate(mplaceholder_dp)
 
-        message='Test append dp: matrix4 (more columns) appended by matrix5 (less columns).&
-                Columns maintained with scalar fill 7_dp'
+        message = 'Test append dp: matrix4 (more columns) appended by matrix5 (less columns). ' // &
+          'Columns maintained with scalar fill 7_dp'
         call append(matrix4_dp, matrix5_dp, fill_value= 7.0_dp)
         allocate(mplaceholder_dp(4,3))
         mplaceholder_dp = reshape((/ 4.0_dp,4.0_dp,6.0_dp,6.0_dp, &
@@ -1280,15 +1280,15 @@ contains
         call test%assert_all(reshape(matrix4_lgt, (/6/)), message)
         call test%assert_equal(shape(matrix4_lgt), shape(matrix3_lgt), message)
 
-        message='Test append lgt: matrix2 (less columns) appended by matrix3 (more columns).& 
-                Columns maintained with scalar fill 7_lgt'
+        message = 'Test append lgt: matrix2 (less columns) appended by matrix3 (more columns). ' // &
+          'Columns maintained with scalar fill 7_lgt'
         call append(matrix2_lgt, matrix3_lgt, fill_value= .true.)
         call test%assert_none(reshape(matrix2_lgt(:3,:2), (/6/)), message)
         call test%assert_all(reshape(matrix2_lgt(:3,3), (/3/)), message)
         call test%assert_all(reshape(matrix2_lgt(4:5,:), (/6/)), message)
 
-        message='Test append lgt: matrix4 (more columns) appended by matrix5 (less columns).& 
-                Columns maintained with scalar fill 7_lgt'
+        message = 'Test append lgt: matrix4 (more columns) appended by matrix5 (less columns). ' // &
+          'Columns maintained with scalar fill 7_lgt'
         call append(matrix4_lgt, matrix5_lgt, fill_value= .true.)
         call test%assert_all(reshape(matrix4_lgt(:2,:3), (/6/)), message)
         call test%assert_none(reshape(matrix4_lgt(3:4,:2), (/4/)), message)

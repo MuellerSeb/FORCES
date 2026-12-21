@@ -618,9 +618,8 @@ contains
 
   !> \brief Check regridding across supported resolutions and operators.
   subroutine test_regrid(test)
-    type(test_case), intent(inout) :: test !< Assertion result for this case.
-
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t), target :: cgrid, fgrid
     type(scaler_t) :: upscaler
     ! type(NcDataset) :: nc

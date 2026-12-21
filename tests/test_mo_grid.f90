@@ -517,9 +517,8 @@ contains
 
   !> \brief Round-trip grid geometry through NetCDF and ASCII files.
   subroutine test_grid(test)
-    type(test_case), intent(inout) :: test !< Assertion result for this case.
-
     implicit none
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
     type(grid_t) :: cgrid, fgrid, rgrid, agrid
     type(NcDataset) :: nc
     type(NcDimension) :: x_dim, y_dim
