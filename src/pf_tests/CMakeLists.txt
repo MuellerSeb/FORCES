@@ -22,6 +22,7 @@ endfunction()
 add_forces_unittest(test_mo_boxcox.f90)
 add_forces_unittest(test_mo_cli.f90)
 add_forces_unittest(test_mo_corr.f90)
+add_forces_unittest(test_mo_csv.f90)
 add_forces_unittest(test_mo_dag.f90)
 add_forces_unittest(test_mo_datetime.f90)
 add_forces_unittest(test_mo_eckhardt_filter.f90)
@@ -48,6 +49,7 @@ add_forces_unittest(test_mo_sentinel.f90)
 add_forces_unittest(test_mo_spatial_index.f90)
 add_forces_unittest(test_mo_spatialsimilarity.f90)
 add_forces_unittest(test_mo_standard_score.f90)
+add_forces_unittest(test_mo_string.f90)
 add_forces_unittest(test_mo_string_utils.f90)
 add_forces_unittest(test_mo_tdigest.f90)
 add_forces_unittest(test_mo_tdigest_grid.f90)
@@ -191,25 +193,50 @@ foreach(error_case IN LISTS tdigest_error_cases)
       -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_grid_offset_error.cmake")
 endforeach()
 
+add_executable(csv_cases csv_cases.f90)
+target_link_libraries(csv_cases PRIVATE ${LIB_NAME})
+add_dependencies(test_mo_csv csv_cases)
+add_test(NAME test_mo_csv_fatal
+  COMMAND ${CMAKE_COMMAND}
+    "-DPROGRAM=$<TARGET_FILE:csv_cases>"
+    "-DCASE=fatal"
+    "-DEXPECTED_EXIT=1"
+    "-DEXPECTED=unknown column name"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
+add_test(NAME test_mo_csv_recover COMMAND csv_cases recover)
+set_tests_properties(test_mo_csv_fatal test_mo_csv_recover PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+set_tests_properties(test_mo_csv_recover PROPERTIES FAIL_REGULAR_EXPRESSION ".")
+
+if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+  get_target_property(csv_module_dir ${LIB_NAME} BINARY_DIR)
+  file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/csv_f2008")
+  add_test(NAME test_mo_csv_f2008
+    COMMAND "${CMAKE_Fortran_COMPILER}" -std=f2008 -pedantic-errors -fsyntax-only
+      "-I${csv_module_dir}" "-J${CMAKE_CURRENT_BINARY_DIR}/csv_f2008" "${PROJECT_SOURCE_DIR}/src/mo_csv.f90")
+endif()
+
+add_executable(string_cases string_cases.f90)
+target_link_libraries(string_cases PRIVATE ${LIB_NAME})
+add_dependencies(test_mo_string string_cases)
+add_test(NAME test_mo_string_fatal_get
+  COMMAND ${CMAKE_COMMAND}
+    "-DPROGRAM=$<TARGET_FILE:string_cases>"
+    "-DCASE=string-fatal-get"
+    "-DEXPECTED_EXIT=1"
+    "-DEXPECTED=string%get (dp): invalid syntax"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
+add_test(NAME test_mo_string_recover_get
+  COMMAND ${CMAKE_COMMAND}
+    "-DPROGRAM=$<TARGET_FILE:string_cases>"
+    "-DCASE=string-recover-get"
+    "-DEXPECTED_EXIT=0"
+    "-DEXPECTED="
+    "-DFORBIDDEN=[forces]"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
+
 if(PFUNIT_FOUND)
   set(pfunit_suffix ".pf")
   file(GLOB testsourcefiles RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} ${FORCES_TEST_GLOB})
-  # Keep the renamed suites in pFUnit until their Fortran conversion.
-  foreach(suite
-      test_mo_csv
-      test_mo_string)
-    configure_file("${suite}.f90" "${suite}.pf" COPYONLY)
-    foreach(pattern IN LISTS FORCES_TEST_GLOB)
-      if(IS_ABSOLUTE "${pattern}")
-        file(RELATIVE_PATH pattern "${CMAKE_CURRENT_SOURCE_DIR}" "${pattern}")
-      endif()
-      file(GLOB renamed_tests "${CMAKE_CURRENT_BINARY_DIR}/${pattern}")
-      if("${CMAKE_CURRENT_BINARY_DIR}/${suite}.pf" IN_LIST renamed_tests)
-        list(APPEND testsourcefiles "${CMAKE_CURRENT_BINARY_DIR}/${suite}.pf")
-        break()
-      endif()
-    endforeach()
-  endforeach()
   if (NOT FORCES_WITH_OPTIMIZATION)
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_anneal.pf$")
     list(FILTER testsourcefiles EXCLUDE REGEX ".*mo_padds.pf$")
@@ -234,51 +261,6 @@ if(PFUNIT_FOUND)
       LINK_LIBRARIES ${LIB_NAME})
     list(APPEND testnames ${testname})
   endforeach()
-
-  if(TARGET test_mo_csv)
-    add_executable(csv_cases csv_cases.f90)
-    target_link_libraries(csv_cases PRIVATE ${LIB_NAME})
-    add_dependencies(test_mo_csv csv_cases)
-    add_test(NAME test_mo_csv_fatal
-      COMMAND ${CMAKE_COMMAND}
-        "-DPROGRAM=$<TARGET_FILE:csv_cases>"
-        "-DCASE=fatal"
-        "-DEXPECTED_EXIT=1"
-        "-DEXPECTED=unknown column name"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
-    add_test(NAME test_mo_csv_recover COMMAND csv_cases recover)
-    set_tests_properties(test_mo_csv_fatal test_mo_csv_recover PROPERTIES WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-    set_tests_properties(test_mo_csv_recover PROPERTIES FAIL_REGULAR_EXPRESSION ".")
-
-    if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
-      get_target_property(csv_module_dir ${LIB_NAME} BINARY_DIR)
-      file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/csv_f2008")
-      add_test(NAME test_mo_csv_f2008
-        COMMAND "${CMAKE_Fortran_COMPILER}" -std=f2008 -pedantic-errors -fsyntax-only
-          "-I${csv_module_dir}" "-J${CMAKE_CURRENT_BINARY_DIR}/csv_f2008" "${PROJECT_SOURCE_DIR}/src/mo_csv.f90")
-    endif()
-  endif()
-
-  if(TARGET test_mo_string)
-    add_executable(string_cases string_cases.f90)
-    target_link_libraries(string_cases PRIVATE ${LIB_NAME})
-    add_dependencies(test_mo_string string_cases)
-    add_test(NAME test_mo_string_fatal_get
-      COMMAND ${CMAKE_COMMAND}
-        "-DPROGRAM=$<TARGET_FILE:string_cases>"
-        "-DCASE=string-fatal-get"
-        "-DEXPECTED_EXIT=1"
-        "-DEXPECTED=string%get (dp): invalid syntax"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
-    add_test(NAME test_mo_string_recover_get
-      COMMAND ${CMAKE_COMMAND}
-        "-DPROGRAM=$<TARGET_FILE:string_cases>"
-        "-DCASE=string-recover-get"
-        "-DEXPECTED_EXIT=0"
-        "-DEXPECTED="
-        "-DFORBIDDEN=[forces]"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_logging_case.cmake")
-  endif()
 
   if("test_mo_grid.pf" IN_LIST testsourcefiles OR "test_mo_grid_scaler.pf" IN_LIST testsourcefiles)
     add_executable(grid_offset_error grid_offset_error.f90)
