@@ -8,9 +8,6 @@ program test_mo_string_utils
 
   implicit none
 
-  character(len=100)                        :: sout, sundef
-  character(256), dimension(:), allocatable :: strArr
-
   type(test_suite) :: suite
   call suite%run('string_utils', test_string_utils)
   call suite%finish()
@@ -20,6 +17,8 @@ contains
   !> \brief Check string conversion, formatting, and splitting.
   subroutine test_string_utils(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    character(len=100) :: sout, sundef
+    character(256), dimension(:), allocatable :: strArr
 
     Write(*,*) ''
     Write(*,*) 'Test mo_string_utils.f90'

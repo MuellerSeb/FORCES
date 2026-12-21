@@ -7,8 +7,7 @@ program test_mo_corr
   implicit none
 
   integer(i4), parameter :: n=1500
-  integer(i4) :: i
-  logical, dimension(n) :: mask=.true.
+  logical, parameter :: mask(n) = .true.
 
   type(test_suite) :: suite
   call suite%run('coor_dp', test_coor_dp)
@@ -20,6 +19,7 @@ contains
   !> \brief Check double-precision autocorrelation with and without a mask.
   subroutine test_coor_dp(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4) :: i
     real(dp), dimension(n)  ::  dat1, dat2
     real(dp), dimension(2)  ::  acfm_dp, acf_dp
     real(dp)                ::  t = 32.0_dp * epsilon(1.0_dp)
@@ -41,6 +41,7 @@ contains
   !> \brief Check single-precision autocorrelation with and without a mask.
   subroutine test_coor_sp(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4) :: i
     real(sp), dimension(n)  ::  sat1, sat2
     real(sp), dimension(2)  ::  acfm_sp, acf_sp
     real(sp)                ::  t = 32.0_sp * epsilon(1.0_sp)

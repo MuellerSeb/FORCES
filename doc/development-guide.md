@@ -229,10 +229,10 @@ Place suites in `src/pf_tests/` and register a standalone Fortran suite with
 the filename. The `FORCES_TEST_GLOB` setting selects pFUnit suites to configure.
 Reconfigure after adding a suite and apply any corresponding feature gates.
 
-For cases that share test data, define the callbacks passed to `suite%run` as
-module procedures. Keep the module and main program in the same source file.
-Flang 20 can emit executable stack trampolines for internal callbacks that
-access variables from their host procedure.
+Put test cases in the program's `contains` section and pass each case to
+`suite%run`. Keep mutable fixtures and scratch variables local to their cases.
+Use `parameter` constants for shared inputs. Flang 20 can emit stack trampolines
+for internal callbacks that capture mutable program variables.
 
 Check meaningful behavior: supported kinds and ranks, boundary conditions,
 optional arguments, masks and ordering, nodata, repeated initialization, and

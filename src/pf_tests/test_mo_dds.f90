@@ -1,4 +1,4 @@
-module test_mo_dds_cases
+program test_mo_dds
 
   use mo_unittest, only: test_case, test_suite
   use mo_kind, only: i4, i8, dp
@@ -13,38 +13,27 @@ module test_mo_dds_cases
 
   integer(i4), parameter :: np = 10
 
-  ! Input to DDS
-  real(dp),    dimension(np)   :: dv_ini   ! inital value of decision variables
-  real(dp),    dimension(np,2) :: dv_range ! Min/max values of decision variables
+  real(dp), parameter :: dv_ini(np) = real([ &
+    -.226265E+01, -.130187E+01, -.151219E+01, 0.133983E+00, 0.988159E+00, &
+    -.495074E+01, -.126574E+02, 0.572684E+00, 0.303864E+01, 0.343031E+01], dp)
+  integer(i8), parameter :: seed = 123456789_i8
+  integer(i8), parameter :: nIterMax = 100000_i8
+  logical, parameter :: to_max = .false.
 
-  ! Optional Input to DDS
-  real(dp)                     :: r_val    ! DDS perturbation parameter (-> 0.2 by default)
-  integer(i8) :: seed                      ! User seed to initialise the random number generator
-  integer(i8) :: nIterMax                  ! Maximum number of iteration or function evaluation
-  logical     :: to_max                    ! Maximization or minimization of function
-
-  ! Output of DDS
-  real(dp), dimension(np) :: dv_opt        ! Best value of decision variables
-
-  type(function_optimizee) :: objective
-
-  private
-  public :: run_tests
+  type(test_suite) :: suite
+  call suite%run('dds', test_dds)
+  call suite%run('mdds', test_mdds)
+  call suite%finish()
 
 contains
-
-  !> \brief Run the standalone test suite.
-  subroutine run_tests()
-    type(test_suite) :: suite
-    call suite%run('dds', test_dds)
-    call suite%run('mdds', test_mdds)
-    call suite%finish()
-  end subroutine run_tests
 
   !> \brief Check DDS convergence, history, and MPI agreement.
   subroutine test_dds(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
 
+    real(dp), parameter :: r_val = 0.20_dp
+    type(function_optimizee) :: objective
+    real(dp) :: dv_range(np,2), dv_opt(np)
     real(dp) :: costbest
     real(dp), allocatable :: history(:)
 #ifdef MPI
@@ -58,14 +47,8 @@ contains
     write(*,*) '         version 1.1 - by Bryan Tolson            '
     write(*,*) '--------------------------------------------------'
 
-    dv_ini        = (/ -.226265E+01, -.130187E+01, -.151219E+01, 0.133983E+00, 0.988159E+00, &
-                      -.495074E+01, -.126574E+02, 0.572684E+00, 0.303864E+01, 0.343031E+01 /)
-    dv_range(:,1) = (/ -600.0, -600.0, -600.0, -600.0, -600.0, -600.0, -600.0, -600.0, -600.0, -600.0 /)
-    dv_range(:,2) = (/ 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0 /)
-    r_val    = 0.20_dp
-    nIterMax = 100000_i8
-    to_max   = .False.
-    seed     = 123456789_i8
+    dv_range(:,1) = -600.0_dp
+    dv_range(:,2) = 600.0_dp
 
     objective%func_pointer => griewank
     dv_opt = dds(objective, dv_ini, dv_range, r=r_val, seed=seed, maxiter=nIterMax, maxit=to_max, &
@@ -100,17 +83,13 @@ contains
   subroutine test_mdds(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
 
+    type(function_optimizee) :: objective
+    real(dp) :: dv_range(np,2), dv_opt(np)
     real(dp) :: costbest
     real(dp), allocatable :: history(:)
 
-    dv_ini        = (/ -.226265E+01, -.130187E+01, -.151219E+01, 0.133983E+00, 0.988159E+00, &
-                     -.495074E+01, -.126574E+02, 0.572684E+00, 0.303864E+01, 0.343031E+01 /)
-    dv_range(:,1) = (/ -600.0, -600.0, -600.0, -600.0, -600.0, -600.0, -600.0, -600.0, -600.0, -600.0 /)
-    dv_range(:,2) = (/ 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0 /)
-    r_val    = 0.20_dp
-    nIterMax = 100000_i8
-    to_max   = .False.
-    seed     = 123456789_i8
+    dv_range(:,1) = -600.0_dp
+    dv_range(:,2) = 600.0_dp
     objective%func_pointer => griewank
     dv_opt = mdds(objective, dv_ini, dv_range, seed=seed, maxiter=nIterMax, maxit=to_max, &
         funcbest=costbest, history=history)
@@ -125,11 +104,4 @@ contains
 
   end subroutine test_mdds
 
-end module test_mo_dds_cases
-
-program test_mo_dds
-  use test_mo_dds_cases, only: run_tests
-  implicit none
-
-  call run_tests()
 end program test_mo_dds

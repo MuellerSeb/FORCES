@@ -1,4 +1,4 @@
-module test_mo_spatialsimilarity_cases
+program test_mo_spatialsimilarity
   
   use mo_unittest, only: test_case, test_suite
   use mo_kind,              only: sp, dp
@@ -7,23 +7,20 @@ module test_mo_spatialsimilarity_cases
   
   implicit none
 
-  real(dp), dimension(3,3)  :: mat1, mat2 ! data arrays
-  logical,  dimension(3,3)  :: masking    ! mask for excluding nodata values
-  logical                   :: validity   ! number of valid cells
+  real(dp), parameter :: mat1(3,3) = &
+    reshape((/12.0_dp,  4.0_dp, 15.0_dp, 17.0_dp, 10.0_dp,  2.0_dp,  1.0_dp, 11.0_dp, 20.0_dp/),(/3,3/))
+  real(dp), parameter :: mat2(3,3) = &
+    reshape((/ 7.0_dp, 12.0_dp,  5.0_dp,  9.0_dp, 11.0_dp, 13.0_dp, 12.0_dp, 11.0_dp,  7.0_dp/),(/3,3/))
+  logical, parameter :: partial_mask(3,3) = &
+    reshape((/.TRUE., .TRUE., .FALSE., .FALSE., .TRUE., .TRUE., .TRUE., .TRUE., .FALSE./),(/3,3/))
 
-  private
-  public :: run_tests
+  type(test_suite) :: suite
+  call suite%run('spatialsim_dp', test_spatialsim_dp)
+  call suite%run('spatialsim_sp', test_spatialsim_sp)
+  call suite%run('spatialsim_masked', test_spatialsim_masked)
+  call suite%finish()
 
 contains
-
-  !> \brief Run the standalone test suite.
-  subroutine run_tests()
-    type(test_suite) :: suite
-    call suite%run('spatialsim_dp', test_spatialsim_dp)
-    call suite%run('spatialsim_sp', test_spatialsim_sp)
-    call suite%run('spatialsim_masked', test_spatialsim_masked)
-    call suite%finish()
-  end subroutine run_tests
 
   ! Double precision
   !> \brief Check double-precision spatial similarity with and without a mask.
@@ -31,10 +28,8 @@ contains
     type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(dp)                 :: t
+    logical :: masking(3,3), validity
 
-    mat1 = reshape((/12.0_dp,  4.0_dp, 15.0_dp, 17.0_dp, 10.0_dp,  2.0_dp,  1.0_dp, 11.0_dp, 20.0_dp/),(/3,3/))
-    mat2 = reshape((/ 7.0_dp, 12.0_dp,  5.0_dp,  9.0_dp, 11.0_dp, 13.0_dp, 12.0_dp, 11.0_dp,  7.0_dp/),(/3,3/))  
-  
     ! dp without mask
     t       = 1.e-5_dp
     masking = .true.
@@ -45,7 +40,7 @@ contains
 
     ! dp with mask
     t       = 1.e-6_dp
-    masking = reshape((/.TRUE., .TRUE., .FALSE., .FALSE., .TRUE., .TRUE., .TRUE., .TRUE., .FALSE./),(/3,3/))
+    masking = partial_mask
     call test%assert_close(NNDV(mat1(:,:), mat2(:,:), mask=masking, valid=validity), 0.3_dp, t)
     call test%assert_true(validity)
     call test%assert_close(PD(mat1(:,:), mat2(:,:), mask=masking, valid=validity), 0.055556_dp, t)
@@ -59,6 +54,7 @@ contains
     type(test_case), intent(inout) :: test !< Assertion result for this case.
 
     real(sp)                 :: t
+    logical :: masking(3,3)
   
     ! sp without mask
     t       = 1.e-5_sp
@@ -68,7 +64,7 @@ contains
 
     ! sp with mask
     t       = 1.e-6_sp
-    masking = reshape((/.TRUE., .TRUE., .FALSE., .FALSE., .TRUE., .TRUE., .TRUE., .TRUE., .FALSE./),(/3,3/))
+    masking = partial_mask
     call test%assert_close(NNDV(real(mat1(:,:), sp), real(mat2(:,:), sp), mask=masking), 0.3_sp, t)
     call test%assert_close(PD(real(mat1(:,:), sp), real(mat2(:,:), sp), mask=masking), 0.055556_sp, t)
 
@@ -78,6 +74,7 @@ contains
   !> \brief Check spatial similarity when every cell is masked.
   subroutine test_spatialsim_masked(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    logical :: masking(3,3), validity
   
     masking = .false.
     call test%assert_equal(NNDV(mat1(:,:), mat2(:,:), valid=validity, mask=masking), 0._dp)
@@ -87,11 +84,4 @@ contains
 
   end subroutine test_spatialsim_masked
   
-end module test_mo_spatialsimilarity_cases
-
-program test_mo_spatialsimilarity
-  use test_mo_spatialsimilarity_cases, only: run_tests
-  implicit none
-
-  call run_tests()
 end program test_mo_spatialsimilarity

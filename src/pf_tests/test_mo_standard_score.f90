@@ -7,9 +7,8 @@ program test_mo_standard_score
 
   implicit none
   
-  real(dp),     dimension(9)    :: vec1       ! data array
-  integer(i4),  dimension(9)    :: classes    ! classes for classified_standard_score
-  logical,      dimension(9)    :: masking    ! mask for excluding nodata values
+  real(dp), parameter :: vec1(9) = [12.0_dp, 4.0_dp, 15.0_dp, 17.0_dp, 10.0_dp, 2.0_dp, 1.0_dp, 11.0_dp, 20.0_dp]
+  integer(i4), parameter :: classes(9) = [3_i4, 2_i4, 3_i4, 2_i4, 2_i4, 3_i4, 1_i4, 1_i4, 3_i4]
 
   type(test_suite) :: suite
   call suite%run('single precision', test_sp_wo_mask)
@@ -25,8 +24,7 @@ contains
 
     real(sp),  dimension(9)     :: control         ! array with control values
     real(sp)                    :: t = 1.e-5_sp
-
-    vec1(:)    = (/12.0_dp,  4.0_dp, 15.0_dp, 17.0_dp, 10.0_dp,  2.0_dp,  1.0_dp, 11.0_dp, 20.0_dp/)
+    logical :: masking(9)
 
     ! standard _score
     control(:) = (/0.26518_sp, -0.92813_sp, 0.71267_sp, 1.01100_sp, -0.03315_sp,& 
@@ -37,7 +35,6 @@ contains
     call test%assert_close(standard_score(real(vec1(:),sp), mask=masking), control, t, 'Standard score with full mask')
 
     ! classified_standard_score
-    classes =(/3,2,3,2,2,3,1,1,3/)
     control(:) = (/-0.03295_sp, -0.97340_sp, 0.36240_sp, 1.02463_sp, -0.05123_sp,& 
                     -1.35075_sp, -0.70711_sp, 0.70711_sp, 1.02130_sp/)
 
@@ -54,6 +51,7 @@ contains
 
     real(dp),  dimension(9)     :: control, control2  ! array with control values
     real(dp)                    :: t = 1.e-5_dp
+    logical :: masking(9)
 
     masking(:) = (/.TRUE., .TRUE., .FALSE., .FALSE., .TRUE., .TRUE., .TRUE., .TRUE., .FALSE./)
 

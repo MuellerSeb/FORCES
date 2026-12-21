@@ -1,4 +1,4 @@
-module test_mo_kernel_cases
+program test_mo_kernel
 
   use mo_unittest, only: test_case, test_suite
   use mo_kind,   only: i4, dp
@@ -8,12 +8,6 @@ module test_mo_kernel_cases
 
   implicit none
 
-  integer(i4)                        :: ii, nn
-  real(dp), dimension(20)            :: yin_1d
-  real(dp), dimension(10)            :: test1, y
-  real(dp)                           :: hh
-  real(dp), dimension(2)             :: h
-  real(dp), dimension(10,2)          :: x
   !> Test data: 20 temperature data of Guayaquil
   real(dp), dimension(20), parameter :: xin_1d = (/ &
     26.1_dp, 24.5_dp, 24.8_dp, 24.5_dp, 24.1_dp, &
@@ -24,25 +18,21 @@ module test_mo_kernel_cases
   !> tolerance
   real(dp), parameter ::  tt=1.0E-4_dp
 
-  private
-  public :: run_tests
+  type(test_suite) :: suite
+  call suite%run('approx_bandwidth', test_approx_bandwidth)
+  call suite%run('regression', test_regression)
+  call suite%run('approx_bandwidth_density', test_approx_bandwidth_density)
+  call suite%run('kernel_density', test_kernel_density)
+  call suite%run('kernel_cumdensity', test_kernel_cumdensity)
+  call suite%finish()
 
 contains
-
-  !> \brief Run the standalone test suite.
-  subroutine run_tests()
-    type(test_suite) :: suite
-    call suite%run('approx_bandwidth', test_approx_bandwidth)
-    call suite%run('regression', test_regression)
-    call suite%run('approx_bandwidth_density', test_approx_bandwidth_density)
-    call suite%run('kernel_density', test_kernel_density)
-    call suite%run('kernel_cumdensity', test_kernel_cumdensity)
-    call suite%finish()
-  end subroutine run_tests
 
   !> \brief Check Silverman and cross-validation bandwidths.
   subroutine test_approx_bandwidth(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4) :: ii, nn
+    real(dp) :: x(10,2), y(10), h(2)
 
     nn = size(x,1)
     forall(ii=1:nn) x(ii,1) = real(ii-1,dp)/9.0_dp
@@ -62,6 +52,8 @@ contains
   !> \brief Check kernel regression at the evaluation points.
   subroutine test_regression(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4) :: ii, nn
+    real(dp) :: x(10,2), y(10), test1(10)
 
     nn = size(x,1)
     forall(ii=1:nn) x(ii,1) = real(ii-1,dp)/9.0_dp
@@ -77,6 +69,7 @@ contains
   !> \brief Check the density bandwidth estimate.
   subroutine test_approx_bandwidth_density(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp) :: hh
 
     hh = kernel_density_h(xin_1d(:),silverman=.false.)
     call test%assert_close(hh, 0.4582_dp, tt, 'bandwith h for density estimation')
@@ -86,6 +79,7 @@ contains
   !> \brief Check kernel probability density.
   subroutine test_kernel_density(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp) :: hh, yin_1d(20), test1(10)
 
     hh = kernel_density_h(xin_1d(:),silverman=.false.)
     yin_1d = kernel_density(xin_1d, h=hh, silverman=.false.)
@@ -97,6 +91,7 @@ contains
   !> \brief Check cumulative kernel density.
   subroutine test_kernel_cumdensity(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp) :: hh, yin_1d(20), test1(10)
 
     hh = kernel_density_h(xin_1d(:),silverman=.false.)
     yin_1d = kernel_cumdensity(xin_1d, h=hh, silverman=.false., romberg=.false.)
@@ -105,11 +100,4 @@ contains
 
   end subroutine test_kernel_cumdensity
 
-end module test_mo_kernel_cases
-
-program test_mo_kernel
-  use test_mo_kernel_cases, only: run_tests
-  implicit none
-
-  call run_tests()
 end program test_mo_kernel

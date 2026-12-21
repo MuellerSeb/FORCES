@@ -1,4 +1,4 @@
-module test_mo_poly_cases
+program test_mo_poly
   
   use mo_unittest, only: test_case, test_suite
   use mo_kind,   only: dp, i4
@@ -6,35 +6,27 @@ module test_mo_poly_cases
 
   implicit none
 
-  real(dp), dimension(4, 2)  :: coord_dp = reshape([&
+  real(dp), parameter :: coord_dp(4, 2) = reshape([&
             1.0_dp,2.0_dp,2.0_dp,1.0_dp, &
             1.0_dp,1.0_dp,2.0_dp,2.0_dp], &
-          shape(coord_dp))
-  integer(i4)                             :: inside
-  real(dp)                                :: area_dp
-  real(dp),dimension(2)                   :: com_dp
+          [4, 2])
 
-  private
-  public :: run_tests
+  type(test_suite) :: suite
+  call suite%run('poly_inpoly_dp', test_poly_inpoly_dp)
+  call suite%run('poly_area_dp', test_poly_area_dp)
+  call suite%run('poly_com_dp', test_poly_com_dp)
+  call suite%run('poly_orient', test_poly_orient)
+  call suite%run('poly_mod', test_poly_mod)
+  call suite%run('poly_shift', test_poly_shift)
+  call suite%finish()
 
 contains
-
-  !> \brief Run the standalone test suite.
-  subroutine run_tests()
-    type(test_suite) :: suite
-    call suite%run('poly_inpoly_dp', test_poly_inpoly_dp)
-    call suite%run('poly_area_dp', test_poly_area_dp)
-    call suite%run('poly_com_dp', test_poly_com_dp)
-    call suite%run('poly_orient', test_poly_orient)
-    call suite%run('poly_mod', test_poly_mod)
-    call suite%run('poly_shift', test_poly_shift)
-    call suite%finish()
-  end subroutine run_tests
 
 ! Test coordinate of a point compared to polygon
   !> \brief Check point classification for a polygon.
   subroutine test_poly_inpoly_dp(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4) :: inside
 
     call inpoly( (/1.5_dp,1.5_dp/) , coord_dp, inside)
     call test%assert_equal(inside, 1_i4)
@@ -53,6 +45,7 @@ contains
   !> \brief Check polygon area.
   subroutine test_poly_area_dp(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp) :: area_dp
   
     area_dp = areapoly(coord_dp)
     call test%assert_close(area_dp, 1.0_dp, tiny(1.0_dp), 'Unit polygon area')
@@ -63,6 +56,7 @@ contains
   !> \brief Check the polygon center of mass.
   subroutine test_poly_com_dp(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    real(dp) :: com_dp(2)
   
     com_dp = center_of_mass(coord_dp)
     call test%assert_close(com_dp(1), 1.5_dp, tiny(1.0_dp), 'Center of mass x')
@@ -179,11 +173,4 @@ contains
 
   end subroutine test_poly_shift
 
-end module test_mo_poly_cases
-
-program test_mo_poly
-  use test_mo_poly_cases, only: run_tests
-  implicit none
-
-  call run_tests()
 end program test_mo_poly

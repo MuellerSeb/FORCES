@@ -6,7 +6,7 @@ program test_mo_boxcox
 
   implicit none
 
-  logical, dimension(20) :: masking = [ &
+  logical, parameter :: masking(20) = [ &
     .true., .true., .false., .true., .false., &
     .true., .false., .false., .true., .false., &
     .true., .true., .false., .true., .false., &

@@ -1,4 +1,4 @@
-module test_mo_nelmin_cases
+program test_mo_nelmin
 
   use mo_unittest, only: test_case, test_suite
   use mo_kind,   only: i4, dp
@@ -6,37 +6,11 @@ module test_mo_nelmin_cases
 
   implicit none
 
-  integer(i4), parameter :: n = 2
-
-  integer(i4) :: icount
-  integer(i4) :: ifault
-  integer(i4) :: kcount
-  integer(i4) :: konvge
-  integer(i4) :: numres
-  real(dp) :: reqmin
-  real(dp) :: start(n)
-  real(dp) :: step(n)
-  real(dp) :: xmin(n)
-  real(dp) :: ynewlo
-  real(dp) :: xx(1)
-  real(dp) :: yy(1)
-  real(dp), allocatable :: history(:)
-  integer(i4) :: i
-
-  !> tolerance
-  real(dp), parameter ::  tt=1.0E-2_dp
-
-  private
-  public :: run_tests
+  type(test_suite) :: suite
+  call suite%run('nelmin', test_nelmin)
+  call suite%finish()
 
 contains
-
-  !> \brief Run the standalone test suite.
-  subroutine run_tests()
-    type(test_suite) :: suite
-    call suite%run('nelmin', test_nelmin)
-    call suite%finish()
-  end subroutine run_tests
 
   real(dp) function rosenbrock(x)
     real(dp), dimension(:), intent(in) :: x
@@ -51,6 +25,11 @@ contains
   !> \brief Minimize the Rosenbrock function with several configurations.
   subroutine test_nelmin(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4), parameter :: n = 2_i4
+    real(dp), parameter :: tt = 1.0E-2_dp
+    integer(i4) :: icount, ifault, kcount, konvge, numres
+    real(dp) :: reqmin, start(n), step(n), xmin(n), ynewlo, xx(1), yy(1)
+    real(dp), allocatable :: history(:)
 
     start(1:n) = (/ -1.2_dp, 1.0_dp /)
     reqmin = 1.0E-08_dp
@@ -98,11 +77,4 @@ contains
 
   end subroutine test_nelmin
 
-end module test_mo_nelmin_cases
-
-program test_mo_nelmin
-  use test_mo_nelmin_cases, only: run_tests
-  implicit none
-
-  call run_tests()
 end program test_mo_nelmin

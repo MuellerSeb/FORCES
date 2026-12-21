@@ -6,8 +6,6 @@ program test_mo_orderpack
   
   implicit none
 
-  integer(i4), dimension(10) :: ii
-  
   type(test_suite) :: suite
   call suite%run('orderpack_dp', test_orderpack_dp)
   call suite%run('orderpack_sp', test_orderpack_sp)
@@ -23,7 +21,7 @@ contains
 
     real(dp),    dimension(10) :: dat1, dat2
     real(dp),    dimension(5) :: dat3
-    integer(i4) :: idx
+    integer(i4) :: ii(10), idx
 
     ! sort
     dat1 = (/ 1., 2., 3., 4., 5., 6., 7., 8., 9., 10. /)
@@ -58,7 +56,7 @@ contains
 
     real(sp),    dimension(10) :: sat1, sat2
     real(sp),    dimension(5) :: sat3
-    integer(i4) :: idx
+    integer(i4) :: ii(10), idx
   
     ! sort
     sat1 = (/ 1., 2., 3., 4., 5., 6., 7., 8., 9., 10. /)
