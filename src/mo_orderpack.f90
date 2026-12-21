@@ -435,18 +435,10 @@ MODULE mo_orderpack
     module procedure d_inspar, r_inspar, i_inspar
   end interface inspar
 
-  !>    \brief  Insertion sort ranking
-
-  !>    \details
-  !!    Sorts XVALT into increasing order (Insertion
-  !!    sort) This subroutine uses insertion sort. It does not use any work
-  !!    array and is faster when XVALT is of very small size (< 20), or
-  !!    already almost sorted, but worst case behavior (intially inverse
-  !!    sorted) can easily happen. In most cases, the quicksort or merge sort
-  !!    method is faster.
-
-  !>    \param[inout]  "integer(i4)/real(sp,dp), dimension(:) :: XVALT"  Array to be ranked.
-
+  !> \brief Sort values in ascending order in place by insertion sort.
+  !! Supports integer(i4), real(sp), real(dp), and character arrays.
+  !! Empty and single-element arrays return immediately. Insertion sort uses
+  !! no work array and is best suited to small or nearly sorted inputs.
   interface inssor
     module procedure d_inssor, r_inssor, i_inssor, c_inssor
   end interface inssor
@@ -3870,6 +3862,7 @@ CONTAINS
     !
   End Subroutine I_inspar
 
+  !> \brief Sort double-precision values in ascending order by insertion sort.
   Subroutine D_inssor (XDONT)
     !  Sorts XDONT into increasing order (Insertion sort)
     ! __________________________________________________________
@@ -3882,7 +3875,7 @@ CONTAINS
     ! __________________________________________________________
     ! __________________________________________________________
     ! __________________________________________________________
-    real(kind = dp), Dimension (:), Intent (InOut) :: XDONT
+    real(kind = dp), Dimension (:), Intent (InOut) :: XDONT !< Values to sort in place.
     ! __________________________________________________________
     real(Kind = dp) :: XWRK, XMIN
     !
@@ -3891,10 +3884,10 @@ CONTAINS
     Integer(kind = i4) :: ICRS, IDCR, NDON
     !
     NDON = Size (XDONT)
+    If (NDON < 2_i4) Return
     !
     ! We first bring the minimum to the first location in the array.
-    ! That way, we will have a "guard", and when looking for the
-    ! right place to insert a value, no loop test is necessary.
+    ! Keep the backward scan explicitly bounded for ifx 2026.1 at -O3.
     !
     If (XDONT (1) < XDONT (NDON)) Then
       XMIN = XDONT (1)
@@ -3921,7 +3914,7 @@ CONTAINS
       If (XWRK < XDONT(IDCR)) Then
         XDONT (ICRS) = XDONT (IDCR)
         IDCR = IDCR - 1
-        Do
+        Do While (IDCR >= 1_i4)
           If (XWRK >= XDONT(IDCR)) Exit
           XDONT (IDCR + 1) = XDONT (IDCR)
           IDCR = IDCR - 1
@@ -3934,6 +3927,7 @@ CONTAINS
     !
   End Subroutine D_inssor
 
+  !> \brief Sort single-precision values in ascending order by insertion sort.
   Subroutine R_inssor (XDONT)
     !  Sorts XDONT into increasing order (Insertion sort)
     ! __________________________________________________________
@@ -3946,7 +3940,7 @@ CONTAINS
     ! __________________________________________________________
     ! __________________________________________________________
     ! _________________________________________________________
-    Real(kind = sp), Dimension (:), Intent (InOut) :: XDONT
+    Real(kind = sp), Dimension (:), Intent (InOut) :: XDONT !< Values to sort in place.
     ! __________________________________________________________
     Real(kind = sp) :: XWRK, XMIN
     !
@@ -3955,10 +3949,10 @@ CONTAINS
     Integer(kind = i4) :: ICRS, IDCR, NDON
     !
     NDON = Size (XDONT)
+    If (NDON < 2_i4) Return
     !
     ! We first bring the minimum to the first location in the array.
-    ! That way, we will have a "guard", and when looking for the
-    ! right place to insert a value, no loop test is necessary.
+    ! Keep the backward scan explicitly bounded for ifx 2026.1 at -O3.
     !
     If (XDONT (1) < XDONT (NDON)) Then
       XMIN = XDONT (1)
@@ -3985,7 +3979,7 @@ CONTAINS
       If (XWRK < XDONT(IDCR)) Then
         XDONT (ICRS) = XDONT (IDCR)
         IDCR = IDCR - 1
-        Do
+        Do While (IDCR >= 1_i4)
           If (XWRK >= XDONT(IDCR)) Exit
           XDONT (IDCR + 1) = XDONT (IDCR)
           IDCR = IDCR - 1
@@ -3998,6 +3992,7 @@ CONTAINS
     !
   End Subroutine R_inssor
 
+  !> \brief Sort integers in ascending order by insertion sort.
   Subroutine I_inssor (XDONT)
     !  Sorts XDONT into increasing order (Insertion sort)
     ! __________________________________________________________
@@ -4010,7 +4005,7 @@ CONTAINS
     ! __________________________________________________________
     ! __________________________________________________________
     ! __________________________________________________________
-    Integer(kind = i4), Dimension (:), Intent (InOut) :: XDONT
+    Integer(kind = i4), Dimension (:), Intent (InOut) :: XDONT !< Values to sort in place.
     ! __________________________________________________________
     Integer(kind = i4) :: XWRK, XMIN
     !
@@ -4019,10 +4014,10 @@ CONTAINS
     Integer(kind = i4) :: ICRS, IDCR, NDON
     !
     NDON = Size (XDONT)
+    If (NDON < 2_i4) Return
     !
     ! We first bring the minimum to the first location in the array.
-    ! That way, we will have a "guard", and when looking for the
-    ! right place to insert a value, no loop test is necessary.
+    ! Keep the backward scan explicitly bounded for ifx 2026.1 at -O3.
     !
     If (XDONT (1) < XDONT (NDON)) Then
       XMIN = XDONT (1)
@@ -4049,7 +4044,7 @@ CONTAINS
       If (XWRK < XDONT(IDCR)) Then
         XDONT (ICRS) = XDONT (IDCR)
         IDCR = IDCR - 1
-        Do
+        Do While (IDCR >= 1_i4)
           If (XWRK >= XDONT(IDCR)) Exit
           XDONT (IDCR + 1) = XDONT (IDCR)
           IDCR = IDCR - 1
@@ -4062,6 +4057,7 @@ CONTAINS
     !
   End Subroutine I_inssor
 
+  !> \brief Sort character values in ascending order by insertion sort.
   Subroutine C_inssor (XDONT)
     !  Sorts XDONT into increasing order (Insertion sort)
     ! __________________________________________________________
@@ -4074,7 +4070,7 @@ CONTAINS
     ! __________________________________________________________
     ! __________________________________________________________
     ! __________________________________________________________
-    character(*), Dimension (:), Intent (InOut) :: XDONT
+    character(*), Dimension (:), Intent (InOut) :: XDONT !< Values to sort in place.
     ! __________________________________________________________
     character(len(XDONT)) :: XWRK, XMIN
     !
@@ -4083,10 +4079,10 @@ CONTAINS
     Integer(kind = i4) :: ICRS, IDCR, NDON
     !
     NDON = Size (XDONT)
+    If (NDON < 2_i4) Return
     !
     ! We first bring the minimum to the first location in the array.
-    ! That way, we will have a "guard", and when looking for the
-    ! right place to insert a value, no loop test is necessary.
+    ! Keep the backward scan explicitly bounded for ifx 2026.1 at -O3.
     !
     If (XDONT (1) < XDONT (NDON)) Then
       XMIN = XDONT (1)
@@ -4113,7 +4109,7 @@ CONTAINS
       If (XWRK < XDONT(IDCR)) Then
         XDONT (ICRS) = XDONT (IDCR)
         IDCR = IDCR - 1
-        Do
+        Do While (IDCR >= 1_i4)
           If (XWRK >= XDONT(IDCR)) Exit
           XDONT (IDCR + 1) = XDONT (IDCR)
           IDCR = IDCR - 1
