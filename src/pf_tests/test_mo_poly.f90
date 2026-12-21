@@ -1,4 +1,4 @@
-program test_mo_poly
+module test_mo_poly_cases
   
   use mo_unittest, only: test_case, test_suite
   use mo_kind,   only: dp, i4
@@ -14,16 +14,22 @@ program test_mo_poly
   real(dp)                                :: area_dp
   real(dp),dimension(2)                   :: com_dp
 
-  type(test_suite) :: suite
-  call suite%run('poly_inpoly_dp', test_poly_inpoly_dp)
-  call suite%run('poly_area_dp', test_poly_area_dp)
-  call suite%run('poly_com_dp', test_poly_com_dp)
-  call suite%run('poly_orient', test_poly_orient)
-  call suite%run('poly_mod', test_poly_mod)
-  call suite%run('poly_shift', test_poly_shift)
-  call suite%finish()
+  private
+  public :: run_tests
 
 contains
+
+  !> \brief Run the standalone test suite.
+  subroutine run_tests()
+    type(test_suite) :: suite
+    call suite%run('poly_inpoly_dp', test_poly_inpoly_dp)
+    call suite%run('poly_area_dp', test_poly_area_dp)
+    call suite%run('poly_com_dp', test_poly_com_dp)
+    call suite%run('poly_orient', test_poly_orient)
+    call suite%run('poly_mod', test_poly_mod)
+    call suite%run('poly_shift', test_poly_shift)
+    call suite%finish()
+  end subroutine run_tests
 
 ! Test coordinate of a point compared to polygon
   !> \brief Check point classification for a polygon.
@@ -173,4 +179,11 @@ contains
 
   end subroutine test_poly_shift
 
+end module test_mo_poly_cases
+
+program test_mo_poly
+  use test_mo_poly_cases, only: run_tests
+  implicit none
+
+  call run_tests()
 end program test_mo_poly

@@ -1,4 +1,4 @@
-program test_mo_kernel
+module test_mo_kernel_cases
 
   use mo_unittest, only: test_case, test_suite
   use mo_kind,   only: i4, dp
@@ -24,15 +24,21 @@ program test_mo_kernel
   !> tolerance
   real(dp), parameter ::  tt=1.0E-4_dp
 
-  type(test_suite) :: suite
-  call suite%run('approx_bandwidth', test_approx_bandwidth)
-  call suite%run('regression', test_regression)
-  call suite%run('approx_bandwidth_density', test_approx_bandwidth_density)
-  call suite%run('kernel_density', test_kernel_density)
-  call suite%run('kernel_cumdensity', test_kernel_cumdensity)
-  call suite%finish()
+  private
+  public :: run_tests
 
 contains
+
+  !> \brief Run the standalone test suite.
+  subroutine run_tests()
+    type(test_suite) :: suite
+    call suite%run('approx_bandwidth', test_approx_bandwidth)
+    call suite%run('regression', test_regression)
+    call suite%run('approx_bandwidth_density', test_approx_bandwidth_density)
+    call suite%run('kernel_density', test_kernel_density)
+    call suite%run('kernel_cumdensity', test_kernel_cumdensity)
+    call suite%finish()
+  end subroutine run_tests
 
   !> \brief Check Silverman and cross-validation bandwidths.
   subroutine test_approx_bandwidth(test)
@@ -99,4 +105,11 @@ contains
 
   end subroutine test_kernel_cumdensity
 
+end module test_mo_kernel_cases
+
+program test_mo_kernel
+  use test_mo_kernel_cases, only: run_tests
+  implicit none
+
+  call run_tests()
 end program test_mo_kernel

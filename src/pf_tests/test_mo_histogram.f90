@@ -1,4 +1,4 @@
-program test_mo_histogram
+module test_mo_histogram_cases
 
   use mo_unittest, only: test_case, test_suite
   use mo_kind         , only: i4, dp
@@ -11,12 +11,18 @@ program test_mo_histogram
   real(dp), dimension(54)     :: vec1
   real(dp), dimension(9,6,8)  :: arr1
 
-  type(test_suite) :: suite
-  call errormeasures_initial()
-  call suite%run('histogram', test_histogram)
-  call suite%finish()
+  private
+  public :: run_tests
 
 contains
+
+  !> \brief Run the standalone test suite.
+  subroutine run_tests()
+    type(test_suite) :: suite
+    call errormeasures_initial()
+    call suite%run('histogram', test_histogram)
+    call suite%finish()
+  end subroutine run_tests
 
   !> \brief Read the input field and prepare the sample.
   subroutine errormeasures_initial()
@@ -55,4 +61,11 @@ contains
   end subroutine test_histogram
 
 
+end module test_mo_histogram_cases
+
+program test_mo_histogram
+  use test_mo_histogram_cases, only: run_tests
+  implicit none
+
+  call run_tests()
 end program test_mo_histogram

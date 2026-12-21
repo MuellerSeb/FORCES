@@ -1,4 +1,4 @@
-program test_mo_dds
+module test_mo_dds_cases
 
   use mo_unittest, only: test_case, test_suite
   use mo_kind, only: i4, i8, dp
@@ -28,12 +28,18 @@ program test_mo_dds
 
   type(function_optimizee) :: objective
 
-  type(test_suite) :: suite
-  call suite%run('dds', test_dds)
-  call suite%run('mdds', test_mdds)
-  call suite%finish()
+  private
+  public :: run_tests
 
 contains
+
+  !> \brief Run the standalone test suite.
+  subroutine run_tests()
+    type(test_suite) :: suite
+    call suite%run('dds', test_dds)
+    call suite%run('mdds', test_mdds)
+    call suite%finish()
+  end subroutine run_tests
 
   !> \brief Check DDS convergence, history, and MPI agreement.
   subroutine test_dds(test)
@@ -119,4 +125,11 @@ contains
 
   end subroutine test_mdds
 
+end module test_mo_dds_cases
+
+program test_mo_dds
+  use test_mo_dds_cases, only: run_tests
+  implicit none
+
+  call run_tests()
 end program test_mo_dds

@@ -1,4 +1,4 @@
-program test_mo_nelmin
+module test_mo_nelmin_cases
 
   use mo_unittest, only: test_case, test_suite
   use mo_kind,   only: i4, dp
@@ -26,11 +26,17 @@ program test_mo_nelmin
   !> tolerance
   real(dp), parameter ::  tt=1.0E-2_dp
 
-  type(test_suite) :: suite
-  call suite%run('nelmin', test_nelmin)
-  call suite%finish()
+  private
+  public :: run_tests
 
 contains
+
+  !> \brief Run the standalone test suite.
+  subroutine run_tests()
+    type(test_suite) :: suite
+    call suite%run('nelmin', test_nelmin)
+    call suite%finish()
+  end subroutine run_tests
 
   real(dp) function rosenbrock(x)
     real(dp), dimension(:), intent(in) :: x
@@ -92,4 +98,11 @@ contains
 
   end subroutine test_nelmin
 
+end module test_mo_nelmin_cases
+
+program test_mo_nelmin
+  use test_mo_nelmin_cases, only: run_tests
+  implicit none
+
+  call run_tests()
 end program test_mo_nelmin

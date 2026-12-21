@@ -1,4 +1,4 @@
-program test_mo_nml
+module test_mo_nml_cases
   
   use mo_unittest, only: test_case, test_suite
   use mo_kind, only: i4
@@ -10,12 +10,18 @@ program test_mo_nml
   character(len=*), parameter :: nfile = './files/namelist.txt'
   integer(i4) :: stat
 
-  type(test_suite) :: suite
-  call suite%run('nml', test_nml)
-  call suite%run('position_nml_records', test_position_nml_records)
-  call suite%finish()
+  private
+  public :: run_tests
 
 contains
+
+  !> \brief Run the standalone test suite.
+  subroutine run_tests()
+    type(test_suite) :: suite
+    call suite%run('nml', test_nml)
+    call suite%run('position_nml_records', test_position_nml_records)
+    call suite%finish()
+  end subroutine run_tests
 
   !> \brief Open, locate, and close groups in a namelist file.
   subroutine test_nml(test)
@@ -77,4 +83,11 @@ contains
     close(unit)
   end subroutine test_position_nml_records
   
+end module test_mo_nml_cases
+
+program test_mo_nml
+  use test_mo_nml_cases, only: run_tests
+  implicit none
+
+  call run_tests()
 end program test_mo_nml

@@ -1,4 +1,4 @@
-program test_mo_spatialsimilarity
+module test_mo_spatialsimilarity_cases
   
   use mo_unittest, only: test_case, test_suite
   use mo_kind,              only: sp, dp
@@ -11,13 +11,19 @@ program test_mo_spatialsimilarity
   logical,  dimension(3,3)  :: masking    ! mask for excluding nodata values
   logical                   :: validity   ! number of valid cells
 
-  type(test_suite) :: suite
-  call suite%run('spatialsim_dp', test_spatialsim_dp)
-  call suite%run('spatialsim_sp', test_spatialsim_sp)
-  call suite%run('spatialsim_masked', test_spatialsim_masked)
-  call suite%finish()
+  private
+  public :: run_tests
 
 contains
+
+  !> \brief Run the standalone test suite.
+  subroutine run_tests()
+    type(test_suite) :: suite
+    call suite%run('spatialsim_dp', test_spatialsim_dp)
+    call suite%run('spatialsim_sp', test_spatialsim_sp)
+    call suite%run('spatialsim_masked', test_spatialsim_masked)
+    call suite%finish()
+  end subroutine run_tests
 
   ! Double precision
   !> \brief Check double-precision spatial similarity with and without a mask.
@@ -81,4 +87,11 @@ contains
 
   end subroutine test_spatialsim_masked
   
+end module test_mo_spatialsimilarity_cases
+
+program test_mo_spatialsimilarity
+  use test_mo_spatialsimilarity_cases, only: run_tests
+  implicit none
+
+  call run_tests()
 end program test_mo_spatialsimilarity
