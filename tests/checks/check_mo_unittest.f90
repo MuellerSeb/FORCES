@@ -25,8 +25,16 @@ program check_mo_unittest
     call suite%run('invalid comparisons', invalid_comparisons)
     call suite%run('precondition', precondition)
     call suite%run('passing checks', passing_checks)
+  case ('fixtures')
+    call suite%set_fixture(setup=fixture_setup_failure, teardown=fixture_teardown_failure)
+    call suite%run('fixture setup', precondition)
+    call suite%set_fixture(teardown=fixture_teardown_failure)
+    call suite%run('fixture early return', precondition)
+    call suite%run('fixture teardown', passing_checks)
+    call suite%set_fixture()
+    call suite%run('fixture cleared', passing_checks)
   case default
-    error stop 'check_mo_unittest expects pass or fail'
+    error stop 'check_mo_unittest expects pass, fail, or fixtures'
   end select
   call suite%finish()
 
@@ -142,5 +150,19 @@ contains
     if (test%failed()) return
     call test%assert_true(.false., 'Unexpected dependent check')
   end subroutine precondition
+
+  !> \brief Record a setup failure before the case body can run.
+  subroutine fixture_setup_failure(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    call test%assert_true(.false., 'Setup fixture failure')
+  end subroutine fixture_setup_failure
+
+  !> \brief Record a teardown failure as evidence that cleanup ran.
+  subroutine fixture_teardown_failure(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    call test%assert_true(.false., 'Teardown fixture failure')
+  end subroutine fixture_teardown_failure
 
 end program check_mo_unittest

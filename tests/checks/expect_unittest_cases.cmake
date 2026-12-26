@@ -79,3 +79,28 @@ endforeach()
 if(error MATCHES "Unexpected dependent check|index 3|FAIL passing checks")
   message(FATAL_ERROR "Unexpected assertion failure\n${error}")
 endif()
+
+execute_process(COMMAND "${PROGRAM}" fixtures
+  RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE error)
+if(NOT result STREQUAL "1" OR NOT output STREQUAL "")
+  message(FATAL_ERROR "Fixture failures should exit 1 and report on stderr. Got ${result}\n${output}${error}")
+endif()
+
+set(previous_position -1)
+foreach(expected IN ITEMS
+    "FAIL fixture setup / Setup fixture failure"
+    "FAIL fixture setup / Teardown fixture failure"
+    "FAIL fixture early return / Unmet precondition"
+    "FAIL fixture early return / Teardown fixture failure"
+    "FAIL fixture teardown / Teardown fixture failure"
+    "3 of 4 cases failed (5 failed assertions)")
+  string(FIND "${error}" "${expected}" position)
+  if(position LESS_EQUAL previous_position)
+    message(FATAL_ERROR "Missing or out-of-order '${expected}' on stderr\n${error}")
+  endif()
+  set(previous_position ${position})
+endforeach()
+
+if(error MATCHES "fixture setup / Unmet precondition|FAIL fixture cleared|Unexpected dependent check")
+  message(FATAL_ERROR "Unexpected fixture assertion failure\n${error}")
+endif()

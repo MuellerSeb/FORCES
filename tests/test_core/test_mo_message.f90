@@ -9,35 +9,16 @@ program test_mo_message
 
   type(test_suite) :: suite
   call initialize_logging_tests()
-  call setup()
+  call suite%set_fixture(setup=save_message_config, teardown=restore_message_config)
   call suite%run('plain_scope_and_advancement', test_plain_scope_and_advancement)
-  call teardown()
-  call setup()
   call suite%run('concatenation_and_visibility', test_concatenation_and_visibility)
-  call teardown()
-  call setup()
   call suite%run('plain_warning_and_error_visibility', test_plain_warning_and_error_visibility)
-  call teardown()
-  call setup()
   call suite%run('long_plain_scope_and_absent_allocatables', test_long_plain_scope_and_absent_allocatables)
-  call teardown()
-  call setup()
   call suite%run('logging_routing_and_visibility', test_logging_routing_and_visibility)
-  call teardown()
   call finalize_logging_tests()
   call suite%finish()
 
 contains
-  !> \brief Save message settings before a test case.
-  subroutine setup()
-    call save_message_config()
-  end subroutine setup
-
-  !> \brief Restore message settings after a test case.
-  subroutine teardown()
-    call restore_message_config()
-  end subroutine teardown
-
   !> \brief Check scope prefixes and advancing writes.
   subroutine test_plain_scope_and_advancement(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.

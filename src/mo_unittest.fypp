@@ -52,35 +52,54 @@ module mo_unittest
   end type test_case
 
   abstract interface
-    !> \brief Run a case and record its assertions in the supplied result.
+    !> \brief Run a case or fixture hook and record assertions in the supplied result.
     subroutine test_routine(test)
       import :: test_case
       type(test_case), intent(inout) :: test !< Result owned by the suite for this invocation.
     end subroutine test_routine
   end interface
 
-  !> \brief Own the counts of cases run, cases failed, and assertions failed in a suite.
+  !> \brief Run cases with optional fixtures and count assertion failures.
   type :: test_suite
     private
     integer(i4) :: cases_run = 0_i4
     integer(i4) :: cases_failed = 0_i4
     integer(i4) :: assertions_failed = 0_i4
+    procedure(test_routine), pointer, nopass :: setup => null() !< Borrowed per-case setup hook.
+    procedure(test_routine), pointer, nopass :: teardown => null() !< Borrowed per-case teardown hook.
   contains
+    procedure :: set_fixture => test_suite_set_fixture
     procedure :: run => test_suite_run
     procedure :: finish => test_suite_finish
   end type test_suite
 
 contains
 
+  !> \brief Replace the per-case setup and teardown hooks.
+  !! An omitted hook clears the corresponding procedure pointer. The hooks must
+  !! remain callable while registered. Teardown must handle a partially initialized fixture.
+  subroutine test_suite_set_fixture(self, setup, teardown)
+    class(test_suite), intent(inout) :: self
+    procedure(test_routine), optional :: setup !< Prepare each case with its fresh result.
+    procedure(test_routine), optional :: teardown !< Clean up after each case, including a failed setup.
+
+    nullify(self%setup, self%teardown)
+    if (present(setup)) self%setup => setup
+    if (present(teardown)) self%teardown => teardown
+  end subroutine test_suite_set_fixture
+
   !> \brief Run a named routine with a fresh case result and count its failures.
+  !! A failed setup skips the routine. Teardown runs before the suite tallies failures.
   subroutine test_suite_run(self, name, routine)
     class(test_suite), intent(inout) :: self
     character(len=*), intent(in) :: name !< Label printed with failed assertions.
-    procedure(test_routine) :: routine !< Test routine to run once.
+    procedure(test_routine) :: routine !< Test routine to run after successful setup.
     type(test_case) :: test
 
     test%name = name
-    call routine(test)
+    if (associated(self%setup)) call self%setup(test)
+    if (.not. test%failed()) call routine(test)
+    if (associated(self%teardown)) call self%teardown(test)
     self%cases_run = self%cases_run + 1_i4
     if (test%failed()) self%cases_failed = self%cases_failed + 1_i4
     self%assertions_failed = self%assertions_failed + test%failures

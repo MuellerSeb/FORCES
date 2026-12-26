@@ -9,26 +9,13 @@ program test_mo_forces_message
 
   type(test_suite) :: suite
   call initialize_logging_tests()
-  call setup()
+  call suite%set_fixture(setup=save_message_config, teardown=restore_message_config)
   call suite%run('library_default_and_optional_forwarding', test_library_default_and_optional_forwarding)
-  call teardown()
-  call setup()
   call suite%run('library_logged_scope', test_library_logged_scope)
-  call teardown()
   call finalize_logging_tests()
   call suite%finish()
 
 contains
-  !> \brief Save message settings before a test case.
-  subroutine setup()
-    call save_message_config()
-  end subroutine setup
-
-  !> \brief Restore message settings after a test case.
-  subroutine teardown()
-    call restore_message_config()
-  end subroutine teardown
-
   !> \brief Check the library scope and optional message arguments.
   subroutine test_library_default_and_optional_forwarding(test)
     type(test_case), intent(inout) :: test !< Assertion result for this case.

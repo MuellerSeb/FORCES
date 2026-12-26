@@ -8,29 +8,21 @@ program test_mo_logging
 
   type(test_suite) :: suite
   call initialize_logging_tests()
-  call setup()
+  call suite%set_fixture(setup=setup, teardown=restore_message_config)
   call suite%run('scope_filters_and_fatal_visibility', test_scope_filters_and_fatal_visibility)
-  call teardown()
-  call setup()
   call suite%run('leaders_and_long_scopes', test_leaders_and_long_scopes)
-  call teardown()
-  call setup()
   call suite%run('source_metadata_and_severity_units', test_source_metadata_and_severity_units)
-  call teardown()
   call finalize_logging_tests()
   call suite%finish()
 
 contains
   !> \brief Save message settings before a test case.
-  subroutine setup()
-    call save_message_config()
+  subroutine setup(test)
+    type(test_case), intent(inout) :: test !< Active result supplied by the suite.
+
+    call save_message_config(test)
     log_level = LOG_INFO
   end subroutine setup
-
-  !> \brief Restore message settings after a test case.
-  subroutine teardown()
-    call restore_message_config()
-  end subroutine teardown
 
   !> \brief Check scope filtering and fatal message visibility.
   subroutine test_scope_filters_and_fatal_visibility(test)

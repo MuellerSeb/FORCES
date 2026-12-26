@@ -1,5 +1,6 @@
 ! Shared fixtures for message/logging suites; each executable owns its logger configuration.
 module logging_test_support
+  use mo_unittest, only: test_case
   use mo_message, only: use_log, show_msg, show_warn, show_err, unit_msg, unit_warn, unit_err, def_log_scope
   use mo_logging, only: log_level, log_unit, log_unit_error, log_set_config
 #ifdef MPI
@@ -32,7 +33,10 @@ contains
 #endif
   end subroutine finalize_logging_tests
 
-  subroutine save_message_config()
+  !> \brief Save the logger settings and prepare it for a test case.
+  subroutine save_message_config(test)
+    type(test_case), intent(inout) :: test !< Active result supplied by the suite.
+
     saved_flags = [use_log, show_msg, show_warn, show_err]
     saved_units = [unit_msg, unit_warn, unit_err, log_unit, log_unit_error]
     saved_level = log_level
@@ -47,7 +51,10 @@ contains
     call log_set_config(log_output_date=.false., log_output_time=.false., log_output_line=.false., log_scope_filter='')
   end subroutine save_message_config
 
-  subroutine restore_message_config()
+  !> \brief Restore the saved logger settings after a test case.
+  subroutine restore_message_config(test)
+    type(test_case), intent(inout) :: test !< Active result supplied by the suite.
+
     use_log = saved_flags(1)
     show_msg = saved_flags(2)
     show_warn = saved_flags(3)

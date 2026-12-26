@@ -245,6 +245,12 @@ Put test cases in the program's `contains` section and pass each case to
 Use `parameter` constants for shared inputs. Flang 20 can emit stack trampolines
 for internal callbacks that capture mutable program variables.
 
+Use `suite%set_fixture(setup=prepare, teardown=cleanup)` when several cases
+share setup and teardown. Each hook receives the active `test_case`. A failed
+setup skips the case body, and teardown still runs before failures are counted.
+Calling `suite%set_fixture()` clears both hooks. Keep suite-wide initialization
+and cleanup in the test program, with cleanup before `suite%finish()`.
+
 Check meaningful behavior: supported kinds and ranks, boundary conditions,
 optional arguments, masks and ordering, nodata, repeated initialization, and
 ownership lifetimes affected by the change. Numerical refactors need comparison
