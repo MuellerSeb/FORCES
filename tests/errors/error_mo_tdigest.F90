@@ -1,4 +1,4 @@
-program error_tdigest
+program error_mo_tdigest
   use mo_kind, only: i4, i8, dp
   use mo_grid, only: grid_t
   use mo_tdigest, only: tdigest_t
@@ -153,4 +153,4 @@ contains
   end subroutine check_invalid_grid
 #endif
 
-end program error_tdigest
+end program error_mo_tdigest

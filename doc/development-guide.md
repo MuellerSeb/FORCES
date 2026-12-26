@@ -232,9 +232,12 @@ or `no_netcdf/` subdirectory of `tests/test_optimization/`. CMake discovers suit
 each enabled directory and uses the basename as the CTest name. Reconfigure
 after adding a suite.
 
-Place error driver programs in `tests/errors/` and use the `error_` prefix.
+Place error driver programs in `tests/errors/` and use the `error_mo_` prefix.
+List fatal cases and their expected diagnostics in the driver's `_cases.cmake`
+file, using one `case|diagnostic` entry per case.
 Place logging, CLI, and test framework checks in `tests/checks/` and use
-the `check_` prefix for their driver programs. Keep input fixtures in
+the `check_mo_` prefix. Use the same prefixes for their CTest entries and
+append a case name for cases registered individually. Keep input fixtures in
 `tests/files/`.
 
 Put test cases in the program's `contains` section and pass each case to
@@ -296,9 +299,10 @@ cmake --build build --parallel --target test_mo_append
 ctest --test-dir build --output-on-failure -R '^test_mo_append$'
 ```
 
-The NetCDF and optimization build options determine which suites are available.
-Building a suite also builds any companion drivers it requires. Use
-`ctest --test-dir build -N` to list registered test names for filtering.
+The NetCDF and optimization build options determine which suites and cases are
+available. Check and error drivers have their own build targets. Select their
+CTest entries with `-R '^check_mo_'` or `-R '^error_mo_'`, and select unit suites
+with `-R '^test_mo_'`. Use `ctest --test-dir build -N` to list registered names.
 
 ## Coverage reports
 

@@ -1,5 +1,5 @@
 !> Small subprocess driver for terminating grid-offset validation paths.
-program error_grid_offset
+program error_mo_grid_offset
   use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
   use mo_kind, only: i4, dp
   use mo_grid, only: grid_t, cartesian, spherical
@@ -185,4 +185,4 @@ program error_grid_offset
     error stop 2
   end select
   ! Reaching here is a validation failure: the CTest wrapper requires exit code 1.
-end program error_grid_offset
+end program error_mo_grid_offset

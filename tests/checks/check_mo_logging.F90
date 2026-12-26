@@ -1,5 +1,5 @@
 ! Subprocess fixtures for fatal diagnostics and CLI output; no scientific files are written.
-program check_logging
+program check_mo_logging
   use mo_message, only: message, error_message, use_log, def_log_scope, show_msg, show_warn, show_err
   use mo_forces_message, only: forces_error => error_message, forces_warning => warn_message, forces_message => message
   use mo_logging, only: log_level, LOG_INFO, log_set_config, log_unit, log_unit_error
@@ -115,4 +115,4 @@ program check_logging
 #endif
   ! Fatal fixtures must not return normally.
   if (index(trim(scenario), 'scope-') /= 1 .and. index(trim(scenario), 'cli-file') /= 1) error stop 2
-end program check_logging
+end program check_mo_logging
