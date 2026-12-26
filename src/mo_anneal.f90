@@ -80,7 +80,7 @@ MODULE mo_anneal
   !!        parabest = anneal(objective, para, prange)
   !!        \endcode
   !!
-  !!        See `tests/test_optimization/test_mo_anneal.f90` for a detailed example.
+  !!        See `tests/test_core/test_mo_anneal.f90` for a detailed example.
   !!
   !!        \b Literature
   !!        1. S. Kirkpatrick, C. D. Gelatt, and M. P. Vecchi.
@@ -219,7 +219,7 @@ MODULE mo_anneal
   !!        temp = GetTemperature(para, cost_dp, acc_goal, prange)
   !!        \endcode
   !!
-  !!        See `tests/test_optimization/test_mo_anneal.f90` for a detailed example.
+  !!        See `tests/test_core/test_mo_anneal.f90` for a detailed example.
   !!
   !!        \b Literature
   !!        1. Walid Ben-Ameur.

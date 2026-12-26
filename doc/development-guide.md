@@ -224,13 +224,12 @@ requires different scientific behavior.
 
 ## Add regression coverage
 
-Name standalone Fortran suites `test_mo_feature.f90`. Place them in
-`tests/test_core/`, `tests/test_optimization/`, or `tests/test_netcdf/` according
-to their build requirements.
-Optimization suites that require NetCDF enabled or disabled go in the `netcdf/`
-or `no_netcdf/` subdirectory of `tests/test_optimization/`. CMake discovers suites in
-each enabled directory and uses the basename as the CTest name. Reconfigure
-after adding a suite.
+Name standalone Fortran suites `test_mo_feature.f90`. Place suites that run in
+both NetCDF configurations in `tests/test_core/`. Use `tests/test_netcdf/` for
+suites that require NetCDF and `tests/test_no_netcdf/` for suites that exercise
+behavior specific to builds with NetCDF disabled. CMake discovers suites in each
+enabled directory and uses the basename as the CTest name. Reconfigure after
+adding a suite.
 
 Place error driver programs in `tests/errors/` and use the `error_mo_` prefix.
 List fatal cases and their expected diagnostics in the driver's `_cases.cmake`

@@ -31,13 +31,14 @@ function(add_forces_unittests)
   endforeach()
 endfunction()
 
-# Core and optimization suites run in both NetCDF configurations.
+# Core suites run in both NetCDF configurations.
 add_subdirectory(test_core)
-add_subdirectory(test_optimization)
 
-# Register suites that require NetCDF.
+# Select suites that require a specific NetCDF configuration.
 if(FORCES_WITH_NETCDF)
   add_subdirectory(test_netcdf)
+else()
+  add_subdirectory(test_no_netcdf)
 endif()
 
 # Register subprocess checks and error cases with their own expectations.
