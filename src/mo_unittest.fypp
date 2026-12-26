@@ -1,5 +1,7 @@
 #:include "common.fypp"
 #:set EXACT_KINDS_TYPES = INT_KINDS_TYPES + [('logical', 'logical')] + REAL_KINDS_TYPES
+#:set ORDER_COMPARISONS = [('greater', '>', 'greater than'), ('greater_equal', '>=', 'greater than or equal to')]
+#:set ORDER_COMPARISONS = ORDER_COMPARISONS + [('less', '<', 'less than'), ('less_equal', '<=', 'less than or equal to')]
 !> \file mo_unittest.f90
 !> \copybrief mo_unittest
 
@@ -13,7 +15,7 @@
 module mo_unittest
   use, intrinsic :: iso_c_binding, only: c_loc, c_f_pointer
   use, intrinsic :: iso_fortran_env, only: error_unit
-  use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+  use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_is_nan
   use mo_kind, only: i1, i2, i4, i8, sp, dp
 
   implicit none
@@ -46,6 +48,15 @@ module mo_unittest
     #:endfor
     !> \brief Compare finite reals against a matching shape or a scalar reference with an inclusive absolute tolerance.
     generic :: assert_close => ${', '.join('assert_close_' + kind for kind in REAL_KINDS)}$
+    #:for comparison, operator, relation in ORDER_COMPARISONS
+    #:for kind in INT_KINDS + REAL_KINDS
+    procedure, private :: assert_${comparison}$_${kind}$ => test_case_assert_${comparison}$_${kind}$
+    #:endfor
+    !> \brief Require each numeric value to be ${relation}$ its same-kind scalar or matching-shape bound.
+    generic :: assert_${comparison}$ => &
+      ${', '.join('assert_' + comparison + '_' + kind for kind in INT_KINDS)}$, &
+      ${', '.join('assert_' + comparison + '_' + kind for kind in REAL_KINDS)}$
+    #:endfor
     procedure, private :: fail => test_case_fail
     procedure, private :: fail_mismatch => test_case_fail_mismatch
     procedure, private :: check_shape => test_case_check_shape
@@ -194,13 +205,24 @@ contains
       '"' // actual // '"', '"' // expected // '"', message)
   end subroutine test_case_assert_equal_character
 
-  #:for comparison, kinds_types in [('equal', EXACT_KINDS_TYPES), ('close', REAL_KINDS_TYPES)]
+  #:set COMPARISONS = [('equal', '', '', EXACT_KINDS_TYPES), ('close', '', '', REAL_KINDS_TYPES)]
+  #:set COMPARISONS = COMPARISONS + [(name, op, relation, INT_KINDS_TYPES + REAL_KINDS_TYPES) for name, op, relation in ORDER_COMPARISONS]
+  #:for comparison, operator, relation, kinds_types in COMPARISONS
   #:set has_tolerance = comparison == 'close'
+  #:set reference = 'bound' if operator else 'expected'
+  #:set prefix = "'" + operator + " ' // " if operator else ''
   #:for kind, dtype in kinds_types
   #:set name = 'test_case_assert_' + comparison + '_' + kind
   #:if has_tolerance
     #:set matches = 'reals_match_' + kind + '(actual_view, {}, tolerance)'
   !> \brief Compare ${kind}$ reals using an inclusive absolute tolerance.
+  #:elif operator
+    #:if kind in REAL_KINDS
+      #:set matches = 'reals_' + comparison + '_' + kind + '(actual_view, {})'
+    #:else
+      #:set matches = 'actual_view ' + operator + ' {}'
+    #:endif
+  !> \brief Require each ${dtype}$ value to be ${relation}$ its bound.
   #:else
     #:set matches = 'actual_view .eqv. {}' if kind == 'logical' else 'actual_view == {}'
   !> \brief Check exact equality of ${dtype}$ values.
@@ -209,11 +231,11 @@ contains
   #:if has_tolerance
   subroutine ${name}$(self, actual, expected, tolerance, message)
   #:else
-  subroutine ${name}$(self, actual, expected, message)
+  subroutine ${name}$(self, actual, ${reference}$, message)
   #:endif
     class(test_case), intent(inout) :: self
     ${dtype}$, intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    ${dtype}$, intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    ${dtype}$, intent(in), contiguous, target :: ${reference}$(..) !< Scalar or matching-shape reference.
     #:if has_tolerance
     ${dtype}$, intent(in) :: tolerance !< Finite, nonnegative absolute tolerance per element.
     #:endif
@@ -224,7 +246,7 @@ contains
     ${dtype}$ :: actual_value, expected_value
 
     actual_shape = shape(actual, kind=i8)
-    expected_shape = shape(expected, kind=i8)
+    expected_shape = shape(${reference}$, kind=i8)
     if (.not. self%check_shape(actual_shape, expected_shape, message)) return
     #:if has_tolerance
     if (.not. self%check_tolerance_${kind}$(tolerance, message)) return
@@ -234,7 +256,7 @@ contains
     actual_size = product(actual_shape)
     expected_size = product(expected_shape)
     call c_f_pointer(c_loc(actual), actual_view, [actual_size])
-    call c_f_pointer(c_loc(expected), expected_view, [expected_size])
+    call c_f_pointer(c_loc(${reference}$), expected_view, [expected_size])
     if (size(expected_shape) == 0) then
       i = findloc(${matches.format('expected_view(1)')}$, .false., dim=1, kind=i8)
     else
@@ -244,7 +266,8 @@ contains
     actual_value = actual_view(i)
     expected_value = expected_view(min(i, expected_size))
     #:if kind in REAL_KINDS
-    call self%fail_mismatch(i, actual_shape, real_text_${kind}$(actual_value), real_text_${kind}$(expected_value), &
+    call self%fail_mismatch(i, actual_shape, real_text_${kind}$(actual_value), &
+      ${prefix}$real_text_${kind}$(expected_value), &
       #:if has_tolerance
       message, real_mismatch_detail_${kind}$(actual_value, expected_value, tolerance))
       #:else
@@ -255,7 +278,7 @@ contains
       merge('true ', 'false', expected_value), message)
     #:else
     call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
-      integer_text(int(expected_value, i8)), message)
+      ${prefix}$integer_text(int(expected_value, i8)), message)
     #:endif
   end subroutine ${name}$
 
@@ -282,6 +305,18 @@ contains
 
   #:for kind, dtype in REAL_KINDS_TYPES
   #:set real_format = {'sp': '(es16.8e2)', 'dp': '(es25.16e3)'}[kind]
+  #:for comparison, operator, relation in ORDER_COMPARISONS
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_${comparison}$_${kind}$(actual, bound) result(matches)
+    ${dtype}$, intent(in) :: actual !< Value under test.
+    ${dtype}$, intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual ${operator}$ bound
+  end function reals_${comparison}$_${kind}$
+
+  #:endfor
   !> \brief Validate a tolerance and record a diagnostic if it is invalid.
   logical function test_case_check_tolerance_${kind}$(self, tolerance, message) result(valid)
     class(test_case), intent(inout) :: self
@@ -362,7 +397,7 @@ contains
     integer(i8), intent(in) :: index !< Position in the flattened comparison.
     integer(i8), intent(in) :: extents(:) !< Extents of the actual value, empty for a scalar.
     character(len=*), intent(in) :: actual !< Formatted value under test.
-    character(len=*), intent(in) :: expected !< Formatted reference value.
+    character(len=*), intent(in) :: expected !< Formatted reference value and any comparison operator.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     character(len=*), optional, intent(in) :: extra !< Additional comparison detail.
     integer(i8) :: subscripts(size(extents)), offset

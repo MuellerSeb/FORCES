@@ -67,9 +67,25 @@ foreach(expected IN ITEMS
     "FAIL invalid comparisons / SP unrepresentable difference"
     "FAIL invalid comparisons / Unrepresentable difference"
     "difference exceeds representable range"
+    "FAIL comparison failures / Strict lower bound"
+    "expected > 5, actual 5"
+    "FAIL comparison failures / Inclusive lower bound"
+    "expected >= 1.0000000000000000E+000, actual 5.0000000000000000E-001"
+    "FAIL comparison failures / Strict upper bound"
+    "expected < 1.00000000E+00, actual 1.00000000E+00"
+    "FAIL comparison failures / Inclusive upper bound"
+    "expected <= 9007199254740992, actual 9007199254740993"
+    "FAIL comparison failures / NaN bound"
+    "FAIL comparison failures / NaN actual"
+    "FAIL comparison failures / Scalar bound for vector\n  index 2, expected > 2, actual 2"
+    "FAIL comparison failures / Elementwise matrix bound\n  index (2, 1), expected <= 6, actual 8"
+    "FAIL comparison failures / NaN in vector\n  index 2, expected <= 2.00000000E+00, actual "
+    "FAIL comparison failures / Array bound for scalar\n  expected shape [1], actual shape []"
+    "FAIL comparison failures / Ordered comparison rank mismatch\n  expected shape [1, 2], actual shape [2]"
+    "FAIL comparison failures / Ordered comparison extent mismatch\n  expected shape [1, 2], actual shape [2, 1]"
     "FAIL precondition / Unmet precondition"
     "expected true, actual false"
-    "5 of 6 cases failed (30 failed assertions)")
+    "6 of 7 cases failed (42 failed assertions)")
   string(FIND "${error}" "${expected}" position)
   if(position EQUAL -1)
     message(FATAL_ERROR "Missing '${expected}' on stderr\n${error}")

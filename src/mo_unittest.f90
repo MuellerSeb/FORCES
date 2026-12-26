@@ -11,7 +11,7 @@
 module mo_unittest
   use, intrinsic :: iso_c_binding, only: c_loc, c_f_pointer
   use, intrinsic :: iso_fortran_env, only: error_unit
-  use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+  use, intrinsic :: ieee_arithmetic, only: ieee_is_finite, ieee_is_nan
   use mo_kind, only: i1, i2, i4, i8, sp, dp
 
   implicit none
@@ -48,6 +48,46 @@ module mo_unittest
     procedure, private :: check_tolerance_dp => test_case_check_tolerance_dp
     !> \brief Compare finite reals against a matching shape or a scalar reference with an inclusive absolute tolerance.
     generic :: assert_close => assert_close_sp, assert_close_dp
+    procedure, private :: assert_greater_i1 => test_case_assert_greater_i1
+    procedure, private :: assert_greater_i2 => test_case_assert_greater_i2
+    procedure, private :: assert_greater_i4 => test_case_assert_greater_i4
+    procedure, private :: assert_greater_i8 => test_case_assert_greater_i8
+    procedure, private :: assert_greater_sp => test_case_assert_greater_sp
+    procedure, private :: assert_greater_dp => test_case_assert_greater_dp
+    !> \brief Require each numeric value to be greater than its same-kind scalar or matching-shape bound.
+    generic :: assert_greater => &
+      assert_greater_i1, assert_greater_i2, assert_greater_i4, assert_greater_i8, &
+      assert_greater_sp, assert_greater_dp
+    procedure, private :: assert_greater_equal_i1 => test_case_assert_greater_equal_i1
+    procedure, private :: assert_greater_equal_i2 => test_case_assert_greater_equal_i2
+    procedure, private :: assert_greater_equal_i4 => test_case_assert_greater_equal_i4
+    procedure, private :: assert_greater_equal_i8 => test_case_assert_greater_equal_i8
+    procedure, private :: assert_greater_equal_sp => test_case_assert_greater_equal_sp
+    procedure, private :: assert_greater_equal_dp => test_case_assert_greater_equal_dp
+    !> \brief Require each numeric value to be greater than or equal to its same-kind scalar or matching-shape bound.
+    generic :: assert_greater_equal => &
+      assert_greater_equal_i1, assert_greater_equal_i2, assert_greater_equal_i4, assert_greater_equal_i8, &
+      assert_greater_equal_sp, assert_greater_equal_dp
+    procedure, private :: assert_less_i1 => test_case_assert_less_i1
+    procedure, private :: assert_less_i2 => test_case_assert_less_i2
+    procedure, private :: assert_less_i4 => test_case_assert_less_i4
+    procedure, private :: assert_less_i8 => test_case_assert_less_i8
+    procedure, private :: assert_less_sp => test_case_assert_less_sp
+    procedure, private :: assert_less_dp => test_case_assert_less_dp
+    !> \brief Require each numeric value to be less than its same-kind scalar or matching-shape bound.
+    generic :: assert_less => &
+      assert_less_i1, assert_less_i2, assert_less_i4, assert_less_i8, &
+      assert_less_sp, assert_less_dp
+    procedure, private :: assert_less_equal_i1 => test_case_assert_less_equal_i1
+    procedure, private :: assert_less_equal_i2 => test_case_assert_less_equal_i2
+    procedure, private :: assert_less_equal_i4 => test_case_assert_less_equal_i4
+    procedure, private :: assert_less_equal_i8 => test_case_assert_less_equal_i8
+    procedure, private :: assert_less_equal_sp => test_case_assert_less_equal_sp
+    procedure, private :: assert_less_equal_dp => test_case_assert_less_equal_dp
+    !> \brief Require each numeric value to be less than or equal to its same-kind scalar or matching-shape bound.
+    generic :: assert_less_equal => &
+      assert_less_equal_i1, assert_less_equal_i2, assert_less_equal_i4, assert_less_equal_i8, &
+      assert_less_equal_sp, assert_less_equal_dp
     procedure, private :: fail => test_case_fail
     procedure, private :: fail_mismatch => test_case_fail_mismatch
     procedure, private :: check_shape => test_case_check_shape
@@ -201,7 +241,7 @@ contains
   subroutine test_case_assert_equal_i1(self, actual, expected, message)
     class(test_case), intent(inout) :: self
     integer(i1), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    integer(i1), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    integer(i1), intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
@@ -234,7 +274,7 @@ contains
   subroutine test_case_assert_equal_i2(self, actual, expected, message)
     class(test_case), intent(inout) :: self
     integer(i2), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    integer(i2), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    integer(i2), intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
@@ -267,7 +307,7 @@ contains
   subroutine test_case_assert_equal_i4(self, actual, expected, message)
     class(test_case), intent(inout) :: self
     integer(i4), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    integer(i4), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    integer(i4), intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
@@ -300,7 +340,7 @@ contains
   subroutine test_case_assert_equal_i8(self, actual, expected, message)
     class(test_case), intent(inout) :: self
     integer(i8), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    integer(i8), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    integer(i8), intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
@@ -333,7 +373,7 @@ contains
   subroutine test_case_assert_equal_logical(self, actual, expected, message)
     class(test_case), intent(inout) :: self
     logical, intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    logical, intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    logical, intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
@@ -366,7 +406,7 @@ contains
   subroutine test_case_assert_equal_sp(self, actual, expected, message)
     class(test_case), intent(inout) :: self
     real(sp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    real(sp), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    real(sp), intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
@@ -390,7 +430,8 @@ contains
     if (i == 0_i8) return
     actual_value = actual_view(i)
     expected_value = expected_view(min(i, expected_size))
-    call self%fail_mismatch(i, actual_shape, real_text_sp(actual_value), real_text_sp(expected_value), &
+    call self%fail_mismatch(i, actual_shape, real_text_sp(actual_value), &
+      real_text_sp(expected_value), &
       message)
   end subroutine test_case_assert_equal_sp
 
@@ -399,7 +440,7 @@ contains
   subroutine test_case_assert_equal_dp(self, actual, expected, message)
     class(test_case), intent(inout) :: self
     real(dp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    real(dp), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    real(dp), intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
     integer(i8) :: i, actual_size, expected_size
@@ -423,7 +464,8 @@ contains
     if (i == 0_i8) return
     actual_value = actual_view(i)
     expected_value = expected_view(min(i, expected_size))
-    call self%fail_mismatch(i, actual_shape, real_text_dp(actual_value), real_text_dp(expected_value), &
+    call self%fail_mismatch(i, actual_shape, real_text_dp(actual_value), &
+      real_text_dp(expected_value), &
       message)
   end subroutine test_case_assert_equal_dp
 
@@ -432,7 +474,7 @@ contains
   subroutine test_case_assert_close_sp(self, actual, expected, tolerance, message)
     class(test_case), intent(inout) :: self
     real(sp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    real(sp), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    real(sp), intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     real(sp), intent(in) :: tolerance !< Finite, nonnegative absolute tolerance per element.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
@@ -458,7 +500,8 @@ contains
     if (i == 0_i8) return
     actual_value = actual_view(i)
     expected_value = expected_view(min(i, expected_size))
-    call self%fail_mismatch(i, actual_shape, real_text_sp(actual_value), real_text_sp(expected_value), &
+    call self%fail_mismatch(i, actual_shape, real_text_sp(actual_value), &
+      real_text_sp(expected_value), &
       message, real_mismatch_detail_sp(actual_value, expected_value, tolerance))
   end subroutine test_case_assert_close_sp
 
@@ -467,7 +510,7 @@ contains
   subroutine test_case_assert_close_dp(self, actual, expected, tolerance, message)
     class(test_case), intent(inout) :: self
     real(dp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
-    real(dp), intent(in), contiguous, target :: expected(..) !< Scalar or array reference.
+    real(dp), intent(in), contiguous, target :: expected(..) !< Scalar or matching-shape reference.
     real(dp), intent(in) :: tolerance !< Finite, nonnegative absolute tolerance per element.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     integer(i8), allocatable :: actual_shape(:), expected_shape(:)
@@ -493,9 +536,810 @@ contains
     if (i == 0_i8) return
     actual_value = actual_view(i)
     expected_value = expected_view(min(i, expected_size))
-    call self%fail_mismatch(i, actual_shape, real_text_dp(actual_value), real_text_dp(expected_value), &
+    call self%fail_mismatch(i, actual_shape, real_text_dp(actual_value), &
+      real_text_dp(expected_value), &
       message, real_mismatch_detail_dp(actual_value, expected_value, tolerance))
   end subroutine test_case_assert_close_dp
+
+  !> \brief Require each integer(i1) value to be greater than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_i1(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i1), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i1), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i1), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i1) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view > expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view > expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '> ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_greater_i1
+
+  !> \brief Require each integer(i2) value to be greater than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_i2(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i2), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i2), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i2), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i2) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view > expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view > expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '> ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_greater_i2
+
+  !> \brief Require each integer(i4) value to be greater than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_i4(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i4), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i4), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i4), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i4) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view > expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view > expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '> ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_greater_i4
+
+  !> \brief Require each integer(i8) value to be greater than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_i8(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i8), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i8), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i8), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i8) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view > expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view > expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '> ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_greater_i8
+
+  !> \brief Require each real(sp) value to be greater than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_sp(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    real(sp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    real(sp), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    real(sp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    real(sp) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(reals_greater_sp(actual_view, expected_view(1)), .false., dim=1, kind=i8)
+    else
+      i = findloc(reals_greater_sp(actual_view, expected_view), .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, real_text_sp(actual_value), &
+      '> ' // real_text_sp(expected_value), &
+      message)
+  end subroutine test_case_assert_greater_sp
+
+  !> \brief Require each real(dp) value to be greater than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_dp(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    real(dp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    real(dp), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    real(dp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    real(dp) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(reals_greater_dp(actual_view, expected_view(1)), .false., dim=1, kind=i8)
+    else
+      i = findloc(reals_greater_dp(actual_view, expected_view), .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, real_text_dp(actual_value), &
+      '> ' // real_text_dp(expected_value), &
+      message)
+  end subroutine test_case_assert_greater_dp
+
+  !> \brief Require each integer(i1) value to be greater than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_equal_i1(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i1), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i1), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i1), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i1) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view >= expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view >= expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '>= ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_greater_equal_i1
+
+  !> \brief Require each integer(i2) value to be greater than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_equal_i2(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i2), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i2), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i2), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i2) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view >= expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view >= expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '>= ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_greater_equal_i2
+
+  !> \brief Require each integer(i4) value to be greater than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_equal_i4(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i4), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i4), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i4), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i4) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view >= expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view >= expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '>= ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_greater_equal_i4
+
+  !> \brief Require each integer(i8) value to be greater than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_equal_i8(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i8), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i8), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i8), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i8) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view >= expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view >= expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '>= ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_greater_equal_i8
+
+  !> \brief Require each real(sp) value to be greater than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_equal_sp(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    real(sp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    real(sp), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    real(sp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    real(sp) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(reals_greater_equal_sp(actual_view, expected_view(1)), .false., dim=1, kind=i8)
+    else
+      i = findloc(reals_greater_equal_sp(actual_view, expected_view), .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, real_text_sp(actual_value), &
+      '>= ' // real_text_sp(expected_value), &
+      message)
+  end subroutine test_case_assert_greater_equal_sp
+
+  !> \brief Require each real(dp) value to be greater than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_greater_equal_dp(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    real(dp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    real(dp), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    real(dp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    real(dp) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(reals_greater_equal_dp(actual_view, expected_view(1)), .false., dim=1, kind=i8)
+    else
+      i = findloc(reals_greater_equal_dp(actual_view, expected_view), .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, real_text_dp(actual_value), &
+      '>= ' // real_text_dp(expected_value), &
+      message)
+  end subroutine test_case_assert_greater_equal_dp
+
+  !> \brief Require each integer(i1) value to be less than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_i1(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i1), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i1), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i1), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i1) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view < expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view < expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '< ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_less_i1
+
+  !> \brief Require each integer(i2) value to be less than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_i2(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i2), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i2), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i2), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i2) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view < expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view < expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '< ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_less_i2
+
+  !> \brief Require each integer(i4) value to be less than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_i4(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i4), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i4), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i4), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i4) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view < expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view < expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '< ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_less_i4
+
+  !> \brief Require each integer(i8) value to be less than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_i8(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i8), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i8), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i8), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i8) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view < expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view < expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '< ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_less_i8
+
+  !> \brief Require each real(sp) value to be less than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_sp(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    real(sp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    real(sp), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    real(sp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    real(sp) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(reals_less_sp(actual_view, expected_view(1)), .false., dim=1, kind=i8)
+    else
+      i = findloc(reals_less_sp(actual_view, expected_view), .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, real_text_sp(actual_value), &
+      '< ' // real_text_sp(expected_value), &
+      message)
+  end subroutine test_case_assert_less_sp
+
+  !> \brief Require each real(dp) value to be less than its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_dp(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    real(dp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    real(dp), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    real(dp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    real(dp) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(reals_less_dp(actual_view, expected_view(1)), .false., dim=1, kind=i8)
+    else
+      i = findloc(reals_less_dp(actual_view, expected_view), .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, real_text_dp(actual_value), &
+      '< ' // real_text_dp(expected_value), &
+      message)
+  end subroutine test_case_assert_less_dp
+
+  !> \brief Require each integer(i1) value to be less than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_equal_i1(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i1), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i1), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i1), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i1) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view <= expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view <= expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '<= ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_less_equal_i1
+
+  !> \brief Require each integer(i2) value to be less than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_equal_i2(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i2), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i2), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i2), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i2) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view <= expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view <= expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '<= ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_less_equal_i2
+
+  !> \brief Require each integer(i4) value to be less than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_equal_i4(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i4), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i4), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i4), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i4) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view <= expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view <= expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '<= ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_less_equal_i4
+
+  !> \brief Require each integer(i8) value to be less than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_equal_i8(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    integer(i8), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    integer(i8), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    integer(i8), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    integer(i8) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(actual_view <= expected_view(1), .false., dim=1, kind=i8)
+    else
+      i = findloc(actual_view <= expected_view, .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, integer_text(int(actual_value, i8)), &
+      '<= ' // integer_text(int(expected_value, i8)), message)
+  end subroutine test_case_assert_less_equal_i8
+
+  !> \brief Require each real(sp) value to be less than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_equal_sp(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    real(sp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    real(sp), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    real(sp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    real(sp) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(reals_less_equal_sp(actual_view, expected_view(1)), .false., dim=1, kind=i8)
+    else
+      i = findloc(reals_less_equal_sp(actual_view, expected_view), .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, real_text_sp(actual_value), &
+      '<= ' // real_text_sp(expected_value), &
+      message)
+  end subroutine test_case_assert_less_equal_sp
+
+  !> \brief Require each real(dp) value to be less than or equal to its bound.
+  !! Report the first mismatch in Fortran array order using the actual value's subscripts.
+  subroutine test_case_assert_less_equal_dp(self, actual, bound, message)
+    class(test_case), intent(inout) :: self
+    real(dp), intent(in), contiguous, target :: actual(..) !< Scalar or array under test.
+    real(dp), intent(in), contiguous, target :: bound(..) !< Scalar or matching-shape reference.
+    character(len=*), optional, intent(in) :: message !< Description of the check.
+    integer(i8), allocatable :: actual_shape(:), expected_shape(:)
+    integer(i8) :: i, actual_size, expected_size
+    real(dp), pointer :: actual_view(:), expected_view(:) ! Local read-only views.
+    real(dp) :: actual_value, expected_value
+
+    actual_shape = shape(actual, kind=i8)
+    expected_shape = shape(bound, kind=i8)
+    if (.not. self%check_shape(actual_shape, expected_shape, message)) return
+    if (any(actual_shape == 0_i8)) return
+    ! A scalar has an empty shape vector, whose product is one.
+    actual_size = product(actual_shape)
+    expected_size = product(expected_shape)
+    call c_f_pointer(c_loc(actual), actual_view, [actual_size])
+    call c_f_pointer(c_loc(bound), expected_view, [expected_size])
+    if (size(expected_shape) == 0) then
+      i = findloc(reals_less_equal_dp(actual_view, expected_view(1)), .false., dim=1, kind=i8)
+    else
+      i = findloc(reals_less_equal_dp(actual_view, expected_view), .false., dim=1, kind=i8)
+    end if
+    if (i == 0_i8) return
+    actual_value = actual_view(i)
+    expected_value = expected_view(min(i, expected_size))
+    call self%fail_mismatch(i, actual_shape, real_text_dp(actual_value), &
+      '<= ' // real_text_dp(expected_value), &
+      message)
+  end subroutine test_case_assert_less_equal_dp
 
 
   !> \brief Check that both shapes are known and match unless the reference is scalar.
@@ -515,6 +1359,46 @@ contains
     if (.not. valid) call self%fail('expected shape [' // extent_list(expected) // &
       '], actual shape [' // extent_list(actual) // ']', message)
   end function test_case_check_shape
+
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_greater_sp(actual, bound) result(matches)
+    real(sp), intent(in) :: actual !< Value under test.
+    real(sp), intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual > bound
+  end function reals_greater_sp
+
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_greater_equal_sp(actual, bound) result(matches)
+    real(sp), intent(in) :: actual !< Value under test.
+    real(sp), intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual >= bound
+  end function reals_greater_equal_sp
+
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_less_sp(actual, bound) result(matches)
+    real(sp), intent(in) :: actual !< Value under test.
+    real(sp), intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual < bound
+  end function reals_less_sp
+
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_less_equal_sp(actual, bound) result(matches)
+    real(sp), intent(in) :: actual !< Value under test.
+    real(sp), intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual <= bound
+  end function reals_less_equal_sp
 
   !> \brief Validate a tolerance and record a diagnostic if it is invalid.
   logical function test_case_check_tolerance_sp(self, tolerance, message) result(valid)
@@ -578,6 +1462,46 @@ contains
     write(buffer, '(es16.8e2)') value
     text = trim(adjustl(buffer))
   end function real_text_sp
+
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_greater_dp(actual, bound) result(matches)
+    real(dp), intent(in) :: actual !< Value under test.
+    real(dp), intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual > bound
+  end function reals_greater_dp
+
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_greater_equal_dp(actual, bound) result(matches)
+    real(dp), intent(in) :: actual !< Value under test.
+    real(dp), intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual >= bound
+  end function reals_greater_equal_dp
+
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_less_dp(actual, bound) result(matches)
+    real(dp), intent(in) :: actual !< Value under test.
+    real(dp), intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual < bound
+  end function reals_less_dp
+
+  !> \brief Check whether an ordered pair satisfies the comparison.
+  pure elemental logical function reals_less_equal_dp(actual, bound) result(matches)
+    real(dp), intent(in) :: actual !< Value under test.
+    real(dp), intent(in) :: bound !< Comparison bound.
+
+    matches = .false.
+    if (ieee_is_nan(actual) .or. ieee_is_nan(bound)) return
+    matches = actual <= bound
+  end function reals_less_equal_dp
 
   !> \brief Validate a tolerance and record a diagnostic if it is invalid.
   logical function test_case_check_tolerance_dp(self, tolerance, message) result(valid)
@@ -658,7 +1582,7 @@ contains
     integer(i8), intent(in) :: index !< Position in the flattened comparison.
     integer(i8), intent(in) :: extents(:) !< Extents of the actual value, empty for a scalar.
     character(len=*), intent(in) :: actual !< Formatted value under test.
-    character(len=*), intent(in) :: expected !< Formatted reference value.
+    character(len=*), intent(in) :: expected !< Formatted reference value and any comparison operator.
     character(len=*), optional, intent(in) :: message !< Description of the check.
     character(len=*), optional, intent(in) :: extra !< Additional comparison detail.
     integer(i8) :: subscripts(size(extents)), offset

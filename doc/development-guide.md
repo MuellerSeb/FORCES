@@ -251,6 +251,12 @@ setup skips the case body, and teardown still runs before failures are counted.
 Calling `suite%set_fixture()` clears both hooks. Keep suite-wide initialization
 and cleanup in the test program, with cleanup before `suite%finish()`.
 
+Use `assert_greater`, `assert_greater_equal`, `assert_less`, and
+`assert_less_equal` to compare each numeric value against a scalar bound or the
+corresponding element of a matching-shape bound. Both operands must have the
+same kind. The diagnostic reports the operator, bound, and actual value at the
+first mismatch in Fortran array order. NaN operands fail the check.
+
 Check meaningful behavior: supported kinds and ranks, boundary conditions,
 optional arguments, masks and ordering, nodata, repeated initialization, and
 ownership lifetimes affected by the change. Numerical refactors need comparison

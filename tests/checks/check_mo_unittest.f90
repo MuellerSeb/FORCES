@@ -14,6 +14,7 @@ program check_mo_unittest
   select case (mode)
   case ('pass')
     call suite%run('passing checks', passing_checks)
+    call suite%run('passing comparisons', passing_comparisons)
   case ('fail')
     ! Assertion diagnostics must reach stderr regardless of the application logger.
     log_level = 0
@@ -23,6 +24,7 @@ program check_mo_unittest
     call suite%run('value mismatches', value_mismatches)
     call suite%run('logical assertions', logical_failures)
     call suite%run('invalid comparisons', invalid_comparisons)
+    call suite%run('comparison failures', comparison_failures)
     call suite%run('precondition', precondition)
     call suite%run('passing checks', passing_checks)
   case ('fixtures')
@@ -85,6 +87,70 @@ contains
     call test%assert_close(empty_reals, empty_reals, 0.0_dp)
     call test%assert_close(empty_reals, 0.0_dp, 0.0_dp)
   end subroutine passing_checks
+
+  !> \brief Check ordered comparisons for every supported numeric kind.
+  subroutine passing_comparisons(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4), parameter :: matrix(4, 2) = reshape([2_i4, 0_i4, 3_i4, 0_i4, 4_i4, 0_i4, 5_i4, 0_i4], [4, 2])
+    integer(i4) :: empty_integers(0, 2)
+    real(sp) :: infinity
+
+    call test%assert_greater(2_i1, 1_i1)
+    call test%assert_greater_equal(1_i1, 1_i1)
+    call test%assert_less(1_i1, 2_i1)
+    call test%assert_less_equal(2_i1, 2_i1)
+    call test%assert_greater(2_i2, 1_i2)
+    call test%assert_greater_equal(1_i2, 1_i2)
+    call test%assert_less(1_i2, 2_i2)
+    call test%assert_less_equal(2_i2, 2_i2)
+    call test%assert_greater(2_i4, 1_i4)
+    call test%assert_greater_equal(1_i4, 1_i4)
+    call test%assert_greater_equal(2_i4, 1_i4)
+    call test%assert_less(1_i4, 2_i4)
+    call test%assert_less_equal(2_i4, 2_i4)
+    call test%assert_less_equal(1_i4, 2_i4)
+    call test%assert_greater(large_integer + 1_i8, large_integer)
+    call test%assert_greater_equal(large_integer, large_integer)
+    call test%assert_less(large_integer, large_integer + 1_i8)
+    call test%assert_less_equal(large_integer, large_integer)
+    call test%assert_greater(2.0_sp, 1.0_sp)
+    call test%assert_greater_equal(1.0_sp, 1.0_sp)
+    call test%assert_less(1.0_sp, 2.0_sp)
+    call test%assert_less_equal(2.0_sp, 2.0_sp)
+    call test%assert_greater(2.0_dp, 1.0_dp)
+    call test%assert_greater_equal(-0.0_dp, 0.0_dp)
+    call test%assert_less(1.0_dp, 2.0_dp)
+    call test%assert_less_equal(2.0_dp, 2.0_dp)
+
+    infinity = ieee_value(0.0_sp, ieee_positive_inf)
+    call test%assert_greater(infinity, huge(0.0_sp))
+    call test%assert_less(-infinity, -huge(0.0_sp))
+    call test%assert_greater((matrix(::2, :)), bound=reshape([1_i4, 2_i4, 3_i4, 4_i4], [2, 2]))
+    call test%assert_greater_equal(reshape([1_i2, 2_i2], [1, 1, 2]), 1_i2)
+    call test%assert_less([1.0_sp, 2.0_sp], [2.0_sp, infinity])
+    call test%assert_less_equal([1.0_dp, 2.0_dp], 2.0_dp)
+    call test%assert_greater(empty_integers, 0_i4)
+    call test%assert_less(empty_integers, empty_integers)
+  end subroutine passing_comparisons
+
+  !> \brief Check bound diagnostics, strict boundaries, and unordered NaN operands.
+  subroutine comparison_failures(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    call test%assert_greater(5_i4, 5_i4, 'Strict lower bound')
+    call test%assert_greater_equal(0.5_dp, 1.0_dp, 'Inclusive lower bound')
+    call test%assert_less(1.0_sp, 1.0_sp, 'Strict upper bound')
+    call test%assert_less_equal(large_integer + 1_i8, large_integer, 'Inclusive upper bound')
+    call test%assert_greater(1.0_dp, ieee_value(0.0_dp, ieee_quiet_nan), 'NaN bound')
+    call test%assert_less(ieee_value(0.0_sp, ieee_quiet_nan), 0.0_sp, 'NaN actual')
+    call test%assert_greater([3_i4, 2_i4, 1_i4], 2_i4, 'Scalar bound for vector')
+    call test%assert_less_equal(reshape([1_i4, 8_i4, 7_i4, 9_i4], [2, 2]), &
+      reshape([1_i4, 6_i4, 2_i4, 9_i4], [2, 2]), 'Elementwise matrix bound')
+    call test%assert_less_equal([1.0_sp, ieee_value(0.0_sp, ieee_quiet_nan)], 2.0_sp, 'NaN in vector')
+    call test%assert_greater_equal(1_i4, [1_i4], 'Array bound for scalar')
+    call test%assert_greater_equal([1_i4, 2_i4], reshape([1_i4, 2_i4], [1, 2]), 'Ordered comparison rank mismatch')
+    call test%assert_less(reshape([1_i4, 2_i4], [2, 1]), reshape([3_i4, 4_i4], [1, 2]), 'Ordered comparison extent mismatch')
+  end subroutine comparison_failures
 
   !> \brief Reject unequal shapes even when both arrays have the same size.
   subroutine shape_mismatches(test)
