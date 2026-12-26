@@ -1,34 +1,46 @@
 # NAG selects the IEEE mode when compiling each test's main program.
 add_compile_options("$<$<COMPILE_LANG_AND_ID:Fortran,NAG>:-ieee=full>")
 
-file(COPY files DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
-file(GLOB test_sources LIST_DIRECTORIES false
-  RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "test_*.[fF]90")
+# Use one working directory in the build tree so files/... resolves for every suite.
+set(forces_test_working_directory "${CMAKE_CURRENT_BINARY_DIR}")
+file(COPY files DESTINATION "${forces_test_working_directory}")
 
-set(excluded_suites)
-if(NOT FORCES_WITH_OPTIMIZATION)
-  list(APPEND excluded_suites
-    test_mo_anneal test_mo_dds test_mo_errormeasures test_mo_mcmc
-    test_mo_mcmc_netcdf test_mo_mcmc_no_netcdf test_mo_opt_eval_utils
-    test_mo_padds test_mo_sce test_mo_sensitivity)
-endif()
-if(FORCES_WITH_NETCDF)
-  list(APPEND excluded_suites test_mo_mcmc_no_netcdf)
-else()
-  list(APPEND excluded_suites
-    test_mo_grid test_mo_grid_io test_mo_mcmc_netcdf test_mo_netcdf
-    test_mo_netcdf_wrapper test_mo_points test_mo_tdigest_restart)
-endif()
-
-foreach(source IN LISTS test_sources)
+# Each standalone executable runs a full suite and uses its source basename in CTest.
+function(add_forces_unittest source)
   get_filename_component(testname "${source}" NAME_WE)
-  if(testname IN_LIST excluded_suites)
-    continue()
-  endif()
   add_executable("${testname}" "${source}")
   target_link_libraries("${testname}" PRIVATE forces)
-  add_test(NAME "${testname}" COMMAND "${testname}")
-endforeach()
+  # Enable directives in test sources even when forces keeps OpenMP private.
+  if(FORCES_WITH_OpenMP)
+    target_link_libraries("${testname}" PRIVATE project_openmp)
+  endif()
+  # The forces target supplies MPI linkage. The macro selects MPI code in .F90 suites.
+  if(FORCES_WITH_MPI)
+    target_compile_definitions("${testname}" PRIVATE MPI)
+  endif()
+  add_test(NAME "${testname}" COMMAND "${testname}"
+    WORKING_DIRECTORY "${forces_test_working_directory}")
+endfunction()
+
+# Discover suites in the caller's directory only. Reconfigure after adding a suite.
+function(add_forces_unittests)
+  file(GLOB test_sources LIST_DIRECTORIES false
+    RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "test_*.[fF]90")
+  foreach(source IN LISTS test_sources)
+    add_forces_unittest("${source}")
+  endforeach()
+endfunction()
+
+# Core suites run even when optimization and NetCDF are disabled.
+add_subdirectory(test_core)
+
+# Enable whole directories when their required library features are available.
+if(FORCES_WITH_OPTIMIZATION)
+  add_subdirectory(test_optimization)
+endif()
+if(FORCES_WITH_NETCDF)
+  add_subdirectory(test_netcdf)
+endif()
 
 add_executable(check_mo_unittest checks/check_mo_unittest.f90)
 target_link_libraries(check_mo_unittest PRIVATE forces)
@@ -36,37 +48,6 @@ add_test(NAME test_mo_unittest
   COMMAND ${CMAKE_COMMAND}
     "-DPROGRAM=$<TARGET_FILE:check_mo_unittest>"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/checks/expect_unittest_cases.cmake")
-
-foreach(suite test_mo_dds test_mo_sce)
-  if(TARGET ${suite})
-    set_target_properties(${suite} PROPERTIES Fortran_PREPROCESS ON)
-    if(FORCES_WITH_MPI)
-      target_compile_definitions(${suite} PRIVATE MPI)
-    endif()
-  endif()
-endforeach()
-
-foreach(suite test_mo_tdigest test_mo_tdigest_grid)
-  if(FORCES_WITH_OpenMP AND TARGET ${suite})
-    target_link_libraries(${suite} PRIVATE project_openmp)
-  endif()
-endforeach()
-
-if(TARGET test_mo_message OR TARGET test_mo_forces_message OR TARGET test_mo_logging)
-  add_library(logging_test_support STATIC checks/logging_test_support.F90)
-  set_target_properties(logging_test_support PROPERTIES Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
-  target_include_directories(logging_test_support INTERFACE "${CMAKE_CURRENT_BINARY_DIR}")
-  target_link_libraries(logging_test_support PRIVATE forces)
-  if(FORCES_WITH_MPI)
-    target_compile_definitions(logging_test_support PRIVATE MPI)
-  endif()
-
-  foreach(suite test_mo_message test_mo_forces_message test_mo_logging)
-    if(TARGET ${suite})
-      target_link_libraries(${suite} PRIVATE logging_test_support)
-    endif()
-  endforeach()
-endif()
 
 if(TARGET test_mo_logging)
   add_executable(check_logging checks/check_logging.F90)
