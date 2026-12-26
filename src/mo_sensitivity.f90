@@ -52,7 +52,6 @@
 !!
 !! This is an independent implementation of these published methods in Fortran;
 !! it does not contain code from PEST.
-!! This module requires `FORCES_WITH_OPTIMIZATION=ON`.
 !!
 !! \b Literature
 !! 1. Doherty, J. (2015), _Calibration and Uncertainty Analysis for Complex Environmental Models_,

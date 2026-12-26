@@ -36,7 +36,6 @@ include(CMakeDependentOption)
 option(FORCES_BUILD_TESTING "Build FORCES tests." OFF)
 cmake_dependent_option(FORCES_WITH_COVERAGE "Build with code coverage." OFF
   "FORCES_BUILD_TESTING" OFF)
-option(FORCES_WITH_OPTIMIZATION "Building FORCES with optimization routines." ON)
 option(FORCES_WITH_NETCDF "Building FORCES with NetCDF support." ON)
 option(FORCES_ENABLE_NATIVE "Enable host-native tuning for Release builds." OFF)
 option(FORCES_WITH_ISO_FORTRAN_ENV

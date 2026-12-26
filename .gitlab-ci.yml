@@ -136,10 +136,10 @@ conditional_coverage:
   <<: *coverage_template
   variables:
     BUILD_DIR: build_coverage_conditional
-    COVERAGE_FLAGS: '-DFORCES_WITH_OPTIMIZATION=OFF -DFORCES_WITH_NETCDF=OFF'
+    COVERAGE_FLAGS: '-DFORCES_WITH_NETCDF=OFF'
   artifacts:
     <<: *coverage_artifacts
-    expose_as: "Reduced feature coverage report"
+    expose_as: "NetCDF-off coverage report"
 
 ################
 ### DOC JOBS ###

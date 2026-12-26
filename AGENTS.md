@@ -75,7 +75,7 @@ The [README](README.md) provides the quick start.
 - `src/CMakeLists.txt` discovers `mo_*.f90` and `mo_*.F90` with a glob. Register new
   templates in its Fypp list and generated-source exclusion lists, and C helpers
   with `target_sources`. Reconfigure after adding source files or test suites.
-- Preserve NetCDF, optimization, MPI, and OpenMP build options. Update source and
+- Preserve NetCDF, MPI, and OpenMP build options. Update source and
   test exclusions when adding functionality behind an optional feature.
 - Keep consumer builds portable and link through the `forces` CMake target.
   Preserve opt-in native tuning and the separate public OpenMP propagation option.

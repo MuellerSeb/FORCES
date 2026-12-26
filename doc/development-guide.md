@@ -62,9 +62,9 @@ becomes invalid.
 
 New ordinary `mo_*.f90`/`mo_*.F90` modules are discovered by
 `src/CMakeLists.txt`; reconfigure CMake to pick them up. Register new C helpers
-with `target_sources`. A feature controlled by NetCDF or optimization options
-also needs source exclusions and corresponding test exclusions. Keep changes to
-those lists in the same patch as the new source.
+with `target_sources`. A feature that requires NetCDF also needs source
+exclusions and corresponding test registration. Keep those changes in the same
+patch as the new source.
 
 For C bindings, use interoperable kinds and `iso_c_binding`; define buffer
 capacity, null termination, and error/status handling explicitly. NetCDF APIs
@@ -311,7 +311,7 @@ cmake --build build --parallel --target test_mo_append
 ctest --test-dir build --output-on-failure -R '^test_mo_append$'
 ```
 
-The NetCDF and optimization build options determine which suites and cases are
+The NetCDF build option determines which feature-specific suites and cases are
 available. Check and error drivers have their own build targets. Select their
 CTest entries with `-R '^check_mo_'` or `-R '^error_mo_'`, and select unit suites
 with `-R '^test_mo_'`. Use `ctest --test-dir build -N` to list registered names.
@@ -347,17 +347,17 @@ under `coverage/`; open `coverage/index.html` for the HTML report.
 GitLab's `coverage` job uses `chs-fortran-conda/0.6.0` and exposes the HTML report as
 a CI artifact. It supplies the pipeline's coverage percentage and uses Cobertura
 XML for merge-request diff annotations.
-The `conditional_coverage` job repeats coverage with NetCDF and optimization
-disabled, using a separate build directory and artifact archive. Coverage stays
+The `conditional_coverage` job repeats coverage with NetCDF disabled, using a
+separate build directory and artifact archive. Coverage stays
 in the CI artifacts. Artifact expiry uses the GitLab instance default and the
 project's latest-successful-artifact policy.
 
-To check the reduced-feature configuration locally:
+To check the NetCDF-off configuration locally, use the following commands.
 
 ```bash
 cmake -S . -B build_coverage_conditional -DCMAKE_BUILD_TYPE=Debug \
   -DFORCES_BUILD_TESTING=ON -DFORCES_WITH_COVERAGE=ON \
-  -DFORCES_WITH_OpenMP=OFF -DFORCES_WITH_NETCDF=OFF -DFORCES_WITH_OPTIMIZATION=OFF
+  -DFORCES_WITH_OpenMP=OFF -DFORCES_WITH_NETCDF=OFF
 cmake --build build_coverage_conditional --parallel 4
 cmake --build build_coverage_conditional --target coverage
 ```

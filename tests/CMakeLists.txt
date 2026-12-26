@@ -31,13 +31,11 @@ function(add_forces_unittests)
   endforeach()
 endfunction()
 
-# Core suites run even when optimization and NetCDF are disabled.
+# Core and optimization suites run in both NetCDF configurations.
 add_subdirectory(test_core)
+add_subdirectory(test_optimization)
 
-# Enable whole directories when their required library features are available.
-if(FORCES_WITH_OPTIMIZATION)
-  add_subdirectory(test_optimization)
-endif()
+# Register suites that require NetCDF.
 if(FORCES_WITH_NETCDF)
   add_subdirectory(test_netcdf)
 endif()
