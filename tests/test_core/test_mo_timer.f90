@@ -38,7 +38,7 @@ contains
     end do
     call timer_stop(1)
     timer1 = timer_get(1)
-    call test%assert_true(timer1 > 0.0_sp, 'Sanity test: Timer start after computation')
+    call test%assert_greater(timer1, 0.0_sp, 'Sanity test: Timer start after computation')
     !
     ! Do it again
     call timer_start(1)
@@ -49,7 +49,7 @@ contains
     end do
     call timer_stop(1)
     timer2 = timer_get(1)
-    call test%assert_true(timer2 > timer1, 'Sanity test: Timer comparison after additional computation')
+    call test%assert_greater(timer2, timer1, 'Sanity test: Timer comparison after additional computation')
     !
     ! Reset timer
     call timer_clear(1)

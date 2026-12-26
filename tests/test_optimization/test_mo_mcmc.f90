@@ -118,7 +118,7 @@ contains
         stepsize_in=stepsize)
 
     call test%assert_true(allocated(local_mcmc_paras))
-    if (allocated(local_mcmc_paras)) call test%assert_true(size(local_mcmc_paras, 1) > 0)
+    if (allocated(local_mcmc_paras)) call test%assert_greater(size(local_mcmc_paras, 1), 0)
     inquire(file=stepsize_restart, exist=exists)
     call test%assert_true(exists, "step-size checkpoint written")
     if (.not. exists) return
@@ -129,7 +129,7 @@ contains
         stepsize_in=stepsize)
 
     call test%assert_true(allocated(local_mcmc_paras))
-    if (allocated(local_mcmc_paras)) call test%assert_true(size(local_mcmc_paras, 1) > 0)
+    if (allocated(local_mcmc_paras)) call test%assert_greater(size(local_mcmc_paras, 1), 0)
 
     call cleanup_file(stepsize_restart)
 
@@ -248,7 +248,7 @@ contains
     call test%assert_true(valid, phase // ": samples allocated")
     if (.not. valid) return
     call test%assert_equal(size(chain, 2), 3, phase // ": parameter count")
-    call test%assert_true(size(chain, 1) > 1, phase // ": enough samples for a deviation")
+    call test%assert_greater(size(chain, 1), 1, phase // ": enough samples for a deviation")
     valid = size(chain, 2) == 3 .and. size(chain, 1) > 1
   end function have_samples
 

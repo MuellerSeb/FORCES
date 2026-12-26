@@ -76,7 +76,7 @@ contains
     call get_timeseed(seeds_i4(:0))
     call get_timeseed(seeds_i8(:0))
     call test%assert_true(seed_i4 >= 0_i4 .and. seed_i4 < 86400000_i4)
-    call test%assert_true(seed_i8 > 0_i8)
+    call test%assert_greater(seed_i8, 0_i8)
     call test%assert_equal(seeds_i4(2) - seeds_i4(1), 1000_i4)
     call test%assert_equal(seeds_i8(2) - seeds_i8(1), 1000_i8)
 

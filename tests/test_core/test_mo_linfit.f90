@@ -70,19 +70,19 @@ contains
     ! fit should be perfect
     yout = linfit(xx, yy, a=a2, b=b2, siga=siga, sigb=sigb, chi2=chi2, model2=model2)
     yout = yout
-    call test%assert_true(abs(a-a2) <= 100._dp*epsilon(1.0_dp), "a difference dp model1")
-    call test%assert_true(siga <= 100._dp*epsilon(1.0_dp), "sigma a dp model1")
-    call test%assert_true(sigb <= 100._dp*epsilon(1.0_dp), "sigma b dp model1")
-    call test%assert_true(chi2 <= epsilon(1.0_dp), "chi-square dp model1")
+    call test%assert_less_equal(abs(a-a2), 100._dp*epsilon(1.0_dp), "a difference dp model1")
+    call test%assert_less_equal(siga, 100._dp*epsilon(1.0_dp), "sigma a dp model1")
+    call test%assert_less_equal(sigb, 100._dp*epsilon(1.0_dp), "sigma b dp model1")
+    call test%assert_less_equal(chi2, epsilon(1.0_dp), "chi-square dp model1")
 
     ! model II
     model2 = .true.
     yout = linfit(xx, yy, a=a2, b=b2, siga=siga, sigb=sigb, chi2=chi2, model2=model2)
     yout = yout
-    call test%assert_true(abs(a-a2) <= 100._dp*epsilon(1.0_dp), "a difference dp model2")
-    call test%assert_true(siga <= 1.0e-4*a, "sigma a dp model2")
-    call test%assert_true(sigb <= 1.0e-4*b, "sigma b dp model2")
-    call test%assert_true(chi2 <= epsilon(1.0_dp), "chi-square dp model2")
+    call test%assert_less_equal(abs(a-a2), 100._dp*epsilon(1.0_dp), "a difference dp model2")
+    call test%assert_less_equal(siga, 1.0e-4*a, "sigma a dp model2")
+    call test%assert_less_equal(sigb, 1.0e-4*b, "sigma b dp model2")
+    call test%assert_less_equal(chi2, epsilon(1.0_dp), "chi-square dp model2")
 
   end subroutine test_linfit_dp
 
@@ -106,19 +106,19 @@ contains
     ! fit should be perfect
     syout = linfit(sxx, syy, a=sa2, b=sb2, siga=ssiga, sigb=ssigb, chi2=schi2, model2=model2)
     syout = syout
-    call test%assert_true(abs(sa-sa2) <= 100._sp*epsilon(1.0_sp), "diff a sp model1")
-    call test%assert_true(ssiga <= 100._sp*epsilon(1.0_sp), "sigma a sp model1")
-    call test%assert_true(ssigb <= 100._sp*epsilon(1.0_sp), "sigma b sp model1")
-    call test%assert_true(schi2 <= epsilon(1.0_sp), "chi-square sp model1")
+    call test%assert_less_equal(abs(sa-sa2), 100._sp*epsilon(1.0_sp), "diff a sp model1")
+    call test%assert_less_equal(ssiga, 100._sp*epsilon(1.0_sp), "sigma a sp model1")
+    call test%assert_less_equal(ssigb, 100._sp*epsilon(1.0_sp), "sigma b sp model1")
+    call test%assert_less_equal(schi2, epsilon(1.0_sp), "chi-square sp model1")
 
     ! model II
     model2 = .true.
     syout = linfit(sxx, syy, a=sa2, b=sb2, siga=ssiga, sigb=ssigb, chi2=schi2, model2=model2)
     syout = syout
-    call test%assert_true(abs(sa-sa2) <= 100._sp*epsilon(1.0_sp), "doff a sp model2")
-    call test%assert_true(ssiga <= 1.0e-3*sa, "sigma a sp model2")
-    call test%assert_true(ssigb <= 1.0e-3*sb, "sigma b sp model2")
-    call test%assert_true(schi2 <= epsilon(1.0_sp), "chi-square sp model2")
+    call test%assert_less_equal(abs(sa-sa2), 100._sp*epsilon(1.0_sp), "doff a sp model2")
+    call test%assert_less_equal(ssiga, 1.0e-3*sa, "sigma a sp model2")
+    call test%assert_less_equal(ssigb, 1.0e-3*sb, "sigma b sp model2")
+    call test%assert_less_equal(schi2, epsilon(1.0_sp), "chi-square sp model2")
 
   end subroutine test_linfit_sp
 

@@ -55,7 +55,7 @@ contains
         funcbest=costbest, history=history)
 
     ! Griewank has a global minimum of zero and several nearby local minima.
-    call test%assert_true(costbest < 0.10_dp * griewank(dv_ini), 'DDS should close at least 90% of the objective gap')
+    call test%assert_less(costbest, 0.10_dp * griewank(dv_ini), 'DDS should close at least 90% of the objective gap')
     call test%assert_true(all(dv_opt >= dv_range(:,1) .and. dv_opt <= dv_range(:,2)))
     call test%assert_close(costbest, griewank(dv_opt), 1.e-12_dp, 'Cost at the returned optimum')
     call test%assert_true(allocated(history), 'DDS history was allocated')
@@ -94,13 +94,13 @@ contains
     dv_opt = mdds(objective, dv_ini, dv_range, seed=seed, maxiter=nIterMax, maxit=to_max, &
         funcbest=costbest, history=history)
 
-    call test%assert_true(costbest < 0.04_dp * griewank(dv_ini), 'MDDS should close at least 96% of the objective gap')
+    call test%assert_less(costbest, 0.04_dp * griewank(dv_ini), 'MDDS should close at least 96% of the objective gap')
     call test%assert_true(all(dv_opt >= dv_range(:,1) .and. dv_opt <= dv_range(:,2)))
     call test%assert_close(costbest, griewank(dv_opt), 1.e-12_dp, 'Cost at the returned optimum')
     call test%assert_true(allocated(history), 'MDDS history was allocated')
     if (.not. allocated(history)) return
     call test%assert_equal(size(history, kind=i8), nIterMax)
-    if (size(history, kind=i8) >= nIterMax) call test%assert_true(history(nIterMax) <= costbest)
+    if (size(history, kind=i8) >= nIterMax) call test%assert_less_equal(history(nIterMax), costbest)
 
   end subroutine test_mdds
 

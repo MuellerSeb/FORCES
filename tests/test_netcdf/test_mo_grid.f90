@@ -1232,7 +1232,7 @@ contains
 
     ! trigger spherical distance helper
     d = dist_latlon(0.0_dp, 0.0_dp, 0.0_dp, 1.0_dp)
-    call test%assert_true(d > 0.0_dp, 'distance between distinct points is positive')
+    call test%assert_greater(d, 0.0_dp, 'distance between distinct points is positive')
     call test%assert_close(dist_latlon(0.0_dp, 0.0_dp, 0.0_dp, 360.0_dp), 0.0_dp, 1.0e-12_dp)
     d = dist_latlon(0.0_dp, 0.0_dp, 0.0_dp, 180.0_dp)
     call test%assert_close(d, RadiusEarth_dp * acos(-1.0_dp), 1.0e-6_dp)

@@ -65,7 +65,7 @@ contains
     read(unit, '(a)') line
     call test%assert_equal(trim(line), 'two four')
     read(unit, '(a)', iostat=ios) line
-    call test%assert_true(ios < 0)
+    call test%assert_less(ios, 0)
     close(unit)
   end subroutine test_concatenation_and_visibility
 
@@ -97,7 +97,7 @@ contains
     read(unit, '(a)') line
     call test%assert_equal(trim(line), '[forces] override')
     read(unit, '(a)', iostat=ios) line
-    call test%assert_true(ios < 0)
+    call test%assert_less(ios, 0)
     close(unit)
   end subroutine test_plain_warning_and_error_visibility
 
@@ -174,10 +174,10 @@ contains
     read(unit, '(a)') line
     call test%assert_equal(trim(line), ' [ERROR] override')
     read(unit, '(a)', iostat=ios) line
-    call test%assert_true(ios < 0)
+    call test%assert_less(ios, 0)
     rewind(ignored_unit)
     read(ignored_unit, '(a)', iostat=ios) line
-    call test%assert_true(ios < 0)
+    call test%assert_less(ios, 0)
     close(unit)
     close(ignored_unit)
   end subroutine test_logging_routing_and_visibility

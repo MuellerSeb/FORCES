@@ -472,7 +472,7 @@ contains
       do cache = 0_i4, 1_i4
         call scaler%init(fine, coarse, weight_mode=weight_count, cache_bounds=cache == 1_i4)
         call test%assert_equal(scaler%offset, [1_i4, 1_i4])
-        call test%assert_true(scaler%id_map(1) < 1_i8, 'source cells outside the target are unmapped')
+        call test%assert_less(scaler%id_map(1), 1_i8, 'source cells outside the target are unmapped')
         call scaler%execute(source, out)
         call test%assert_close(out, [27.5_dp, 29.5_dp], 1.e-12_dp)
         call scaler%execute(fine%pack(source), out, upscaling_operator=up_sum)

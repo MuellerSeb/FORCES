@@ -363,8 +363,8 @@ contains
     ! The actual point: KGEprime moves by less than 0.03 between the two,
     ! JDKGE moves by more than 0.15 - JDKGE is far more sensitive to the
     ! distribution-shape mismatch than KGEprime is.
-    call test%assert_true(abs(KGEprime(xd, yd1) - KGEprime(xd, yd2)) < 0.03_dp)
-    call test%assert_true((JDKGE(xd, yd1) - JDKGE(xd, yd2)) > 0.15_dp)
+    call test%assert_less(abs(KGEprime(xd, yd1) - KGEprime(xd, yd2)), 0.03_dp)
+    call test%assert_greater(JDKGE(xd, yd1) - JDKGE(xd, yd2), 0.15_dp)
 
   end subroutine test_error_jdkge
 
@@ -422,8 +422,8 @@ contains
     call test%assert_close(JDKGEweighted(xd, yd1, sjsd=2.0_dp), 0.6343_dp, t_dp)
     call test%assert_close(JDKGEweighted(real(xd, sp), real(yd2, sp), sjsd=2.0_sp), 0.2659_sp, t_sp)
     call test%assert_close(JDKGEweighted(xd, yd2, sjsd=2.0_dp), 0.2659_dp, t_dp)
-    call test%assert_true(JDKGEweighted(xd, yd1, sjsd=2.0_dp) < JDKGE(xd, yd1))
-    call test%assert_true(JDKGEweighted(xd, yd2, sjsd=2.0_dp) < JDKGE(xd, yd2))
+    call test%assert_less(JDKGEweighted(xd, yd1, sjsd=2.0_dp), JDKGE(xd, yd1))
+    call test%assert_less(JDKGEweighted(xd, yd2, sjsd=2.0_dp), JDKGE(xd, yd2))
 
   end subroutine test_error_jdkgeweighted
 

@@ -142,10 +142,10 @@ contains
     pa(:, 1) = [1.0_dp, nearest(1.0_dp, 2.0_dp)]
     pa(:, 2) = [nearest(1.0_dp, 2.0_dp), 1.0_dp]
     call padds_reference_point(pa, ref)
-    call test%assert_true(all(ref > maxval(pa, dim=2)))
+    call test%assert_greater(ref, maxval(pa, dim=2))
     ! both extreme points have a positive exclusive hypervolume contribution
-    call test%assert_true(padds_hypervolume(pa, ref) - padds_hypervolume(pa(:, 2:2), ref) > 0.0_dp)
-    call test%assert_true(padds_hypervolume(pa, ref) - padds_hypervolume(pa(:, 1:1), ref) > 0.0_dp)
+    call test%assert_greater(padds_hypervolume(pa, ref) - padds_hypervolume(pa(:, 2:2), ref), 0.0_dp)
+    call test%assert_greater(padds_hypervolume(pa, ref) - padds_hypervolume(pa(:, 1:1), ref), 0.0_dp)
   end subroutine test_padds_hypervolume
 
   !> \brief Check the ZDT1 Pareto front and repeatability.
@@ -172,8 +172,8 @@ contains
       call test%assert_true(all(padds_nondominated(transpose(pf))))
       call test%assert_true(all(px >= 0.0_dp) .and. all(px <= 1.0_dp))
       ! optimum 2/3; PA-DDS reaches > 0.55 within 3000 evaluations for all selection metrics
-      call test%assert_true(padds_hypervolume(transpose(pf), [1.0_dp, 1.0_dp]) > 0.55_dp)
-      call test%assert_true(padds_hypervolume(transpose(pf), [1.0_dp, 1.0_dp]) < 2.0_dp / 3.0_dp)
+      call test%assert_greater(padds_hypervolume(transpose(pf), [1.0_dp, 1.0_dp]), 0.55_dp)
+      call test%assert_less(padds_hypervolume(transpose(pf), [1.0_dp, 1.0_dp]), 2.0_dp / 3.0_dp)
     end do
 
     ! reproducible with the same seed
@@ -192,7 +192,7 @@ contains
     if (.not. (allocated(pf) .and. allocated(pf2))) return
     call test%assert_equal(size(pf2, 1), 300)
     call test%assert_equal(size(pf2, 2), 2)
-    call test%assert_true(minval(pf2(:, 1)) <= minval(pf(:, 1)))
+    call test%assert_less_equal(minval(pf2(:, 1)), minval(pf(:, 1)))
 
     ! masked parameters stay at their initial value
     pini(10) = 0.0_dp
@@ -263,14 +263,14 @@ contains
     if (allocated(pf) .and. allocated(px)) then
       call test%assert_all(ieee_is_finite(pf))
       call test%assert_equal(size(px, 2), size(pini), "number of returned parameters")
-      if (size(px, 2) == size(pini)) call test%assert_all(px(:, 1) <= 0.8_dp)
+      if (size(px, 2) == size(pini)) call test%assert_less_equal(px(:, 1), 0.8_dp)
     end if
 
     ! recovery: pini and all initial samples fail, the first finite results arrive in the main loop
     call padds(late_objective, 2_i4, pini, prange, maxiter=300_i8, seed=3_i8, ninit=10_i8, pareto_obj=pf)
     call test%assert_true(allocated(pf), "recovered Pareto front allocated")
     if (.not. allocated(pf)) return
-    call test%assert_true(size(pf, 1) > 0)
+    call test%assert_greater(size(pf, 1), 0)
     call test%assert_true(all(ieee_is_finite(pf)))
     call test%assert_true(all(padds_nondominated(transpose(pf))))
 
@@ -279,7 +279,7 @@ contains
     call padds(infinite_objective, 2_i4, pini, prange, maxiter=100_i8, seed=3_i8, ninit=0_i8, pareto_obj=pf)
     call test%assert_true(allocated(pf), "recovered Pareto front allocated")
     if (.not. allocated(pf)) return
-    call test%assert_true(size(pf, 1) > 0)
+    call test%assert_greater(size(pf, 1), 0)
     call test%assert_true(all(ieee_is_finite(pf)))
 
     ! no finite result at all: empty front, compromise = pini
@@ -356,8 +356,8 @@ contains
     if (.not. (allocated(pf))) return
     call test%assert_true(all(padds_nondominated(transpose(pf))))
     ! optimum: 1.1**3 - pi/6 = 0.8074
-    call test%assert_true(padds_hypervolume(transpose(pf), [1.1_dp, 1.1_dp, 1.1_dp]) > 0.72_dp)
-    call test%assert_true(padds_hypervolume(transpose(pf), [1.1_dp, 1.1_dp, 1.1_dp]) < 1.331_dp - pi / 6.0_dp)
+    call test%assert_greater(padds_hypervolume(transpose(pf), [1.1_dp, 1.1_dp, 1.1_dp]), 0.72_dp)
+    call test%assert_less(padds_hypervolume(transpose(pf), [1.1_dp, 1.1_dp, 1.1_dp]), 1.331_dp - pi / 6.0_dp)
   end subroutine test_padds_dtlz2
 
 end program run_mo_padds_tests

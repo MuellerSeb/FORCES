@@ -48,7 +48,7 @@ contains
     read(unit, '(a)') line
     call test%assert_equal(trim(line), 'override')
     read(unit, '(a)', iostat=ios) line
-    call test%assert_true(ios < 0)
+    call test%assert_less(ios, 0)
     call test%assert_true(allocated(def_log_scope), 'Default message scope is still allocated')
     if (allocated(def_log_scope)) call test%assert_equal(def_log_scope, 'mhm')
     close(unit)

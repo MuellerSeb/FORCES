@@ -54,8 +54,8 @@ contains
 
     errmsg = ''
     write(output, '(dt(4))', iostat=stat, iomsg=errmsg) values(1)
-    call test%assert_true(stat > 0)
-    call test%assert_true(len_trim(errmsg) > 0)
+    call test%assert_greater(stat, 0)
+    call test%assert_greater(len_trim(errmsg), 0)
   end subroutine test_formatted_output
 
   !> \brief Preserve string content and allocation through assignment and clearing.

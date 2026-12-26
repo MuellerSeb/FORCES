@@ -51,7 +51,7 @@ contains
     call test%assert_equal(size(mcmc_paras, 2), size(para), "initial chain parameter count")
     if (size(mcmc_paras, 2) /= size(para)) return
     samples_per_chain = int(size(mcmc_paras, 1) / 2_i4, i4)
-    call test%assert_true(samples_per_chain > 0_i4, "samples per chain")
+    call test%assert_greater(samples_per_chain, 0_i4, "samples per chain")
     call test%assert_equal(size(mcmc_paras, 1, kind=i4), 2_i4 * samples_per_chain, "equal chain lengths")
     call test%assert_equal(mod(samples_per_chain, chunk_size), 0_i4)
     if (test%failed()) return

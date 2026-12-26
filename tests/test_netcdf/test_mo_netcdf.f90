@@ -224,13 +224,13 @@ contains
     if (allocated(rdata)) call test%assert_equal(rdata, wdata(:,:,1:ntime))
     call test%assert_equal(rfvalue, wfvalue)
     call test%assert_equal(ravalue, wavalue)
-    call test%assert_true(size(ravarnames) >= size(wavarnames), "variable attribute count")
+    call test%assert_greater_equal(size(ravarnames), size(wavarnames), "variable attribute count")
     if (size(ravarnames) >= size(wavarnames)) then
       do i=1, size(wavarnames)
         call test%assert_equal(ravarnames(i), wavarnames(i))
       end do
     end if
-    call test%assert_true(size(raglobalnames) >= count(wahasatt), "global attribute count")
+    call test%assert_greater_equal(size(raglobalnames), count(wahasatt), "global attribute count")
     do i=1, size(waglobalnames)
       call test%assert_equal(rahasatt(i), wahasatt(i))
       if (rahasatt(i)) then

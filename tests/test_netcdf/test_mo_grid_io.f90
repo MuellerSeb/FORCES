@@ -179,8 +179,8 @@ contains
     if (allocated(temporal_chunk)) then
       call test%assert_equal(shape(temporal_chunk), [int(grid%ncells, i4), 2_i4])
       if (size(temporal_chunk, 2) == 2) then
-        call test%assert_all(abs(temporal_chunk(:, 1) - 2.0_dp) < 1.0e-12_dp, "first temporal record")
-        call test%assert_all(abs(temporal_chunk(:, 2) - 2.25_dp) < 1.0e-12_dp, "second temporal record")
+        call test%assert_less(abs(temporal_chunk(:, 1) - 2.0_dp), 1.0e-12_dp, "first temporal record")
+        call test%assert_less(abs(temporal_chunk(:, 2) - 2.25_dp), 1.0e-12_dp, "second temporal record")
       end if
     end if
     call test%assert_true(allocated(temporal_chunk_i4), "integer temporal chunk allocated")
@@ -191,7 +191,7 @@ contains
     if (allocated(layered_chunk)) then
       call test%assert_equal(shape(layered_chunk), [int(grid%ncells, i4), 2_i4, 2_i4])
       if (all(shape(layered_chunk) == [int(grid%ncells, i4), 2_i4, 2_i4])) then
-        call test%assert_all(abs(layered_chunk(:, :, 2) - layered_values) < 1.0e-12_dp, "second layered record")
+        call test%assert_less(abs(layered_chunk(:, :, 2) - layered_values), 1.0e-12_dp, "second layered record")
       end if
     end if
     call test%assert_true(allocated(layered_chunk_i4), "integer layered chunk allocated")
@@ -381,7 +381,7 @@ contains
     if (.not. allocated(times)) return
     if (.not. allocated(h_chunk)) return
     call test%assert_equal(size(times), size(h_chunk, dim=2))
-    call test%assert_true(size(times) > 0, "chunk contains records")
+    call test%assert_greater(size(times), 0, "chunk contains records")
     if (size(times) == 0) return
     call test%assert_true(times(1)==datetime("2025-01-11"), 'checking start time frame')
     call test%assert_true(times(size(Times))==datetime("2025-01-15"), 'checking end time frame')

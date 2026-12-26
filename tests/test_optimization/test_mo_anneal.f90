@@ -304,7 +304,7 @@ contains
 
     call test%assert_close(costbestAll, finalCost, cost_tol, 'anneal reported cost should match returned parameters')
     call test%assert_close(referenceCost, 0.0_dp, 1.0e-12_dp, 'the reference polynomial should fit the data')
-    call test%assert_true(costbestAll - referenceCost <= allowedGap, 'anneal should close at least 99.5% of the gap')
+    call test%assert_less_equal(costbestAll - referenceCost, allowedGap, 'anneal should close at least 99.5% of the gap')
     call test%assert_true(within_range, 'anneal should keep the best parameters inside the feasible range')
 
   end subroutine test_anneal_dp

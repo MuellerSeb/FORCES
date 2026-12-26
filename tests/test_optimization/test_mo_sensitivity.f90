@@ -219,7 +219,7 @@ contains
     if (.not. allocated(pplus)) return
     call test%assert_true(allocated(pminus), "pminus allocated")
     if (.not. allocated(pminus)) return
-    call test%assert_true(pplus(1) <= 0.1_dp)
+    call test%assert_less_equal(pplus(1), 0.1_dp)
     call test%assert_close(pminus(1), -1.0_dp, 0.0_dp)
     prange(1, :) = [0.0_dp, 3.0_dp]
 

@@ -166,7 +166,7 @@ contains
       do i = 1_i4, n, 17_i4
         cdf = digest%cdf(ordered(i))
         rank = (real(i,dp)-0.5_dp)/real(n,dp)
-        call test%assert_true(cdf >= last_cdf)
+        call test%assert_greater_equal(cdf, last_cdf)
         call test%assert_close(cdf, rank, 0.015_dp)
         last_cdf = cdf
       end do

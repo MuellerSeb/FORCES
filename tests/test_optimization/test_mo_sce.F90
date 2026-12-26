@@ -108,7 +108,7 @@ contains
         parallel=run_parallel, bestf=bestf, neval=neval, history=history)
 
     ! Both test functions have a global minimum of zero.
-    call test%assert_true(bestf < target_cost, 'SCE should approach the global minimum')
+    call test%assert_less(bestf, target_cost, 'SCE should approach the global minimum')
     call test%assert_true(all(opt >= prange(:,1) .and. opt <= prange(:,2)))
     call test%assert_close(bestf, objective%evaluate(opt), tolerance, 'Cost at the returned optimum')
     call test%assert_true(neval > complexes * (2*n+1) .and. neval <= max_evals)

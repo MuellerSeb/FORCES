@@ -56,8 +56,8 @@ contains
 
     errmsg = ''
     write(output, '(dt"custom")', iostat=stat, iomsg=errmsg) date
-    call test%assert_true(stat > 0)
-    call test%assert_true(len_trim(errmsg) > 0)
+    call test%assert_greater(stat, 0)
+    call test%assert_greater(len_trim(errmsg), 0)
   end subroutine test_formatted_output
 
   !> \brief Check parsing and error reporting for timestamps.
@@ -318,12 +318,12 @@ contains
 
     ! date manipulation
     day2 = 731 * one_day() + day1
-    call test%assert_true(day2%year >= day1%year+2)
+    call test%assert_greater_equal(day2%year, day1%year+2_i4)
     call test%assert_true(day2-day1 == 731*one_day())
     call test%assert_true(day2-day1%with_time() == 731*one_day())
 
     day2 = day1 - 731 * one_day()
-    call test%assert_true(day2%year <= day1%year-2)
+    call test%assert_less_equal(day2%year, day1%year-2_i4)
 
     ! try operations
     delta = -one_day()
@@ -366,7 +366,7 @@ contains
     ! date and date from datetime need to match
     call test%assert_true(day1 == date2%date())
     ! date with time has higher julian day fraction
-    call test%assert_true(julian >= julian2)
+    call test%assert_greater_equal(julian, julian2)
 
     ! partial datetime init from string
     call test%assert_true(datetime("1992-10-8 15:15:42") == datetime("1992-10-08T15:15:42"))

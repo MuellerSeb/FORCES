@@ -178,7 +178,7 @@ contains
 
     call test%assert_equal(first, 2_i4)
     call test%assert_equal(last, 3_i4)
-    call test%assert_true(axis%n_times() >= 3_i4, "axis contains the selected window")
+    call test%assert_greater_equal(axis%n_times(), 3_i4, "axis contains the selected window")
     if (test%failed()) return
     call test%assert_equal(axis%values(first:last), [2_i4, 3_i4])
   end subroutine test_time_window_indices
