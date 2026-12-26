@@ -1,5 +1,3 @@
-set (LIB_NAME forces)
-
 # NAG selects the IEEE mode when compiling each test's main program.
 add_compile_options("$<$<COMPILE_LANG_AND_ID:Fortran,NAG>:-ieee=full>")
 
@@ -28,12 +26,12 @@ foreach(source IN LISTS test_sources)
     continue()
   endif()
   add_executable("${testname}" "${source}")
-  target_link_libraries("${testname}" PRIVATE ${LIB_NAME})
+  target_link_libraries("${testname}" PRIVATE forces)
   add_test(NAME "${testname}" COMMAND "${testname}")
 endforeach()
 
 add_executable(check_mo_unittest checks/check_mo_unittest.f90)
-target_link_libraries(check_mo_unittest PRIVATE ${LIB_NAME})
+target_link_libraries(check_mo_unittest PRIVATE forces)
 add_test(NAME test_mo_unittest
   COMMAND ${CMAKE_COMMAND}
     "-DPROGRAM=$<TARGET_FILE:check_mo_unittest>"
@@ -58,7 +56,7 @@ if(TARGET test_mo_message OR TARGET test_mo_forces_message OR TARGET test_mo_log
   add_library(logging_test_support STATIC checks/logging_test_support.F90)
   set_target_properties(logging_test_support PROPERTIES Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
   target_include_directories(logging_test_support INTERFACE "${CMAKE_CURRENT_BINARY_DIR}")
-  target_link_libraries(logging_test_support PRIVATE ${LIB_NAME})
+  target_link_libraries(logging_test_support PRIVATE forces)
   if(FORCES_WITH_MPI)
     target_compile_definitions(logging_test_support PRIVATE MPI)
   endif()
@@ -72,7 +70,7 @@ endif()
 
 if(TARGET test_mo_logging)
   add_executable(check_logging checks/check_logging.F90)
-  target_link_libraries(check_logging PRIVATE ${LIB_NAME})
+  target_link_libraries(check_logging PRIVATE forces)
   if(FORCES_WITH_MPI)
     target_compile_definitions(check_logging PRIVATE MPI)
   endif()
@@ -130,7 +128,7 @@ endif()
 
 if(TARGET test_mo_tdigest)
   add_executable(error_tdigest errors/error_tdigest.F90)
-  target_link_libraries(error_tdigest PRIVATE ${LIB_NAME})
+  target_link_libraries(error_tdigest PRIVATE forces)
   add_dependencies(test_mo_tdigest error_tdigest)
   set(tdigest_error_cases
     "self_merge|source and destination must differ"
@@ -173,7 +171,7 @@ endif()
 
 if(TARGET test_mo_csv)
   add_executable(error_csv errors/error_csv.f90)
-  target_link_libraries(error_csv PRIVATE ${LIB_NAME})
+  target_link_libraries(error_csv PRIVATE forces)
   add_dependencies(test_mo_csv error_csv)
   add_test(NAME test_mo_csv_fatal
     COMMAND ${CMAKE_COMMAND}
@@ -189,7 +187,7 @@ endif()
 
 if(TARGET test_mo_string)
   add_executable(error_string errors/error_string.f90)
-  target_link_libraries(error_string PRIVATE ${LIB_NAME})
+  target_link_libraries(error_string PRIVATE forces)
   add_dependencies(test_mo_string error_string)
   add_test(NAME test_mo_string_fatal_get
     COMMAND ${CMAKE_COMMAND}
@@ -210,7 +208,7 @@ endif()
 
 if(TARGET test_mo_grid OR TARGET test_mo_grid_scaler)
   add_executable(error_grid_offset errors/error_grid_offset.f90)
-  target_link_libraries(error_grid_offset PRIVATE ${LIB_NAME})
+  target_link_libraries(error_grid_offset PRIVATE forces)
   foreach(suite test_mo_grid test_mo_grid_scaler)
     if(TARGET ${suite})
       add_dependencies(${suite} error_grid_offset)

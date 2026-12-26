@@ -22,8 +22,6 @@ project(FORCES
   LANGUAGES Fortran C
 )
 
-set (LIB_NAME forces)
-
 # CMake behaviour differs slightly when FORCES is used as a dependency.
 set(FORCES_IS_TOP_LEVEL OFF)
 if(DEFINED PROJECT_IS_TOP_LEVEL)
@@ -97,7 +95,7 @@ if(FORCES_EXE)
 endif()
 
 # add full version and date to pre-processor flags (qoutes need in before hand)
-target_compile_definitions(${LIB_NAME} PRIVATE
+target_compile_definitions(forces PRIVATE
   FORCESVERSION='${FORCES_VER_DEV}'
   FORCESDATE='${FORCES_DATE}'
 )
@@ -109,19 +107,19 @@ if(FORCES_TESTING_ENABLED)
   # prepare coverage
   if(CMAKE_Fortran_COMPILER_ID MATCHES "GNU" AND FORCES_WITH_COVERAGE)
     include(${FORCES_CMAKE_MODULE_PATH}/CodeCoverage.cmake)
-    append_coverage_compiler_flags_to_target(${LIB_NAME})
+    append_coverage_compiler_flags_to_target(forces)
     SETUP_TARGET_FOR_COVERAGE_LCOV(
       NAME coverage
       EXECUTABLE ctest
       EXECUTABLE_ARGS --output-on-failure
-      DEPENDENCIES ${LIB_NAME}
+      DEPENDENCIES forces
       EXCLUDE "tests/*" "${CMAKE_CURRENT_BINARY_DIR}/*"
       # Exclusions may match nothing because only the library is instrumented.
       # LCOV_ARGS also reach reset/merge/filter commands, so omit capture-only flags.
       # GNU Fortran can map distinct functions to overlapping source lines.
       # Retain their original counters instead of applying LCOV consistency checks.
       LCOV_ARGS --ignore-errors unused --rc check_data_consistency=0
-      GENHTML_ARGS --rc check_data_consistency=0 -t "${LIB_NAME} coverage"
+      GENHTML_ARGS --rc check_data_consistency=0 -t "forces coverage"
         --prefix ${CMAKE_CURRENT_SOURCE_DIR}
         --html-prolog ${CMAKE_CURRENT_SOURCE_DIR}/doc/html_files/cov_header.prolog
     )

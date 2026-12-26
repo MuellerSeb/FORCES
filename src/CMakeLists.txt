@@ -1,7 +1,5 @@
 set(FORCES_CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../cmake)
 
-set (LIB_NAME forces)
-
 # add sources
 file(GLOB sources ./mo_*.f90 ./mo_*.F90)
 # find preprocessor (fypp)
@@ -75,17 +73,17 @@ else()
 endif()
 
 # create library
-add_library(${LIB_NAME} ${sources} ${fyppOutFiles})
-target_sources(${LIB_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/mo_os_backend.c)
-target_include_directories(${LIB_NAME} PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../include)
+add_library(forces ${sources} ${fyppOutFiles})
+target_sources(forces PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/mo_os_backend.c)
+target_include_directories(forces PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 
 if(WIN32)
-  target_compile_definitions(${LIB_NAME} PRIVATE FORCES_OS_WINDOWS)
+  target_compile_definitions(forces PRIVATE FORCES_OS_WINDOWS)
 endif()
 
 if (FORCES_WITH_ISO_FORTRAN_ENV)
   message(STATUS "FORCES: use ISO_FORTRAN_ENV for mo_kind")
-  target_compile_definitions(${LIB_NAME} PRIVATE FORCES_WITH_ISO_FORTRAN_ENV)
+  target_compile_definitions(forces PRIVATE FORCES_WITH_ISO_FORTRAN_ENV)
 else()
   message(STATUS "FORCES: use ISO_C_BINDING for mo_kind")
 endif()
@@ -98,9 +96,9 @@ if (FORCES_WITH_NETCDF)
   else()
     message(STATUS "FORCES: NetCDF-C usable: ${NetCDF_C_LIBRARY}")
   endif()
-  target_sources(${LIB_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/netcdf_wrapper_c.c)
-  target_link_libraries(${LIB_NAME} PUBLIC NetCDF::NetCDF_C)
-  target_compile_definitions(${LIB_NAME} PRIVATE FORCES_WITH_NETCDF)
+  target_sources(forces PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/netcdf_wrapper_c.c)
+  target_link_libraries(forces PUBLIC NetCDF::NetCDF_C)
+  target_compile_definitions(forces PRIVATE FORCES_WITH_NETCDF)
 endif()
 
 # add all compile options (MPI, OpenMP, Coverage)
@@ -110,8 +108,8 @@ if (FORCES_WITH_MPI)
       message(FATAL_ERROR "FORCES: MPI found, but the 'mpi_f08' module is not available.")
   endif()
   message(STATUS "FORCES: use MPI")
-  target_compile_definitions(${LIB_NAME} PRIVATE MPI)
-  target_link_libraries(${LIB_NAME} PUBLIC MPI::MPI_Fortran)
+  target_compile_definitions(forces PRIVATE MPI)
+  target_link_libraries(forces PUBLIC MPI::MPI_Fortran)
 endif()
 if (FORCES_WITH_OpenMP)
   find_package(OpenMP REQUIRED COMPONENTS Fortran)
@@ -132,43 +130,43 @@ if (FORCES_WITH_OpenMP)
   endif()
   if(FORCES_OpenMP_LINK_PUBLIC)
     message(STATUS "FORCES: use OpenMP and propagate it to downstream targets")
-    target_link_libraries(${LIB_NAME} PUBLIC project_openmp)
+    target_link_libraries(forces PUBLIC project_openmp)
   else()
     message(STATUS "FORCES: use OpenMP privately")
-    target_link_libraries(${LIB_NAME} PRIVATE project_openmp)
+    target_link_libraries(forces PRIVATE project_openmp)
   endif()
 endif()
 
 # log settings
 if(LOG_TRACE STREQUAL "ON")
-  target_compile_definitions(${LIB_NAME} PUBLIC ENABLE_LOG_TRACE)
+  target_compile_definitions(forces PUBLIC ENABLE_LOG_TRACE)
 elseif(LOG_TRACE STREQUAL "AUTO")
-  target_compile_definitions(${LIB_NAME} PUBLIC $<$<CONFIG:DEBUG>:ENABLE_LOG_TRACE>)
+  target_compile_definitions(forces PUBLIC $<$<CONFIG:DEBUG>:ENABLE_LOG_TRACE>)
 endif()
 
 if(LOG_DEBUG STREQUAL "OFF")
-  target_compile_definitions(${LIB_NAME} PUBLIC DISABLE_LOG_DEBUG)
+  target_compile_definitions(forces PUBLIC DISABLE_LOG_DEBUG)
 elseif(LOG_DEBUG STREQUAL "AUTO")
-  target_compile_definitions(${LIB_NAME} PUBLIC $<$<CONFIG:RELEASE>:DISABLE_LOG_DEBUG>)
+  target_compile_definitions(forces PUBLIC $<$<CONFIG:RELEASE>:DISABLE_LOG_DEBUG>)
 endif()
 
 # set compiler-specific flags
 # gfortran
 if(CMAKE_Fortran_COMPILER_ID MATCHES "GNU")
   # set the preprocessor
-  target_compile_definitions(${LIB_NAME} PRIVATE "GFORTRAN")
+  target_compile_definitions(forces PRIVATE "GFORTRAN")
   # Keep this PUBLIC because downstream code using mo_logging can expand
   # logging calls into lines that exceed gfortran's default free-form limit.
-  target_compile_options(${LIB_NAME} PUBLIC
+  target_compile_options(forces PUBLIC
     "$<$<COMPILE_LANGUAGE:Fortran>:-ffree-line-length-none>"
   )
-  target_compile_options(${LIB_NAME} PRIVATE
+  target_compile_options(forces PRIVATE
     "$<$<COMPILE_LANGUAGE:Fortran>:-frecursive>"
     "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:DEBUG>>:-Og;-Wall;-Wextra;-Wimplicit-interface;-Wsurprising;-fimplicit-none;-fbacktrace;-fcheck=all,no-array-temps;-ffpe-trap=zero,overflow,underflow;-finit-real=snan;-pedantic-errors>"
     "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:-fbacktrace>"
   )
   if(FORCES_ENABLE_NATIVE)
-    target_compile_options(${LIB_NAME} PRIVATE
+    target_compile_options(forces PRIVATE
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:-march=native>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:-march=native>"
     )
@@ -177,46 +175,46 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES "GNU")
   # AND: passed procedures with pointer attribute should be called with positional arguments
   if(CMAKE_Fortran_COMPILER_VERSION VERSION_GREATER_EQUAL "15.0" AND
      CMAKE_Fortran_COMPILER_VERSION VERSION_LESS          "15.2")
-    target_compile_options(${LIB_NAME} PRIVATE
+    target_compile_options(forces PRIVATE
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:DEBUG>>:-Wno-external-argument-mismatch>"
     )
   endif()
 endif()
 # ifort (Classic)
 if(CMAKE_Fortran_COMPILER_ID STREQUAL "Intel")
-  target_compile_definitions(${LIB_NAME} PRIVATE "INTEL")
+  target_compile_definitions(forces PRIVATE "INTEL")
   if(CMAKE_Fortran_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-    target_compile_options(${LIB_NAME} PRIVATE
+    target_compile_options(forces PRIVATE
       "$<$<COMPILE_LANGUAGE:Fortran>:/nofixed;/assume:byterecl;/assume:recursion;/standard-realloc-lhs>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:DEBUG>>:/fp:source;/warn:all;/check:all;/check:noarg_temp_created;/debug;/traceback;/fp-stack-check;/Od>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:/Qoverride-limits>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:/traceback>"
     )
     if(FORCES_ENABLE_HEAP_ARRAYS)
-      target_compile_options(${LIB_NAME} PRIVATE
+      target_compile_options(forces PRIVATE
         "$<$<COMPILE_LANGUAGE:Fortran>:/heap-arrays>"
       )
     endif()
     if(FORCES_ENABLE_NATIVE)
-      target_compile_options(${LIB_NAME} PRIVATE
+      target_compile_options(forces PRIVATE
         "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:/QxHost>"
         "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:/QxHost>"
       )
     endif()
   else()
-    target_compile_options(${LIB_NAME} PRIVATE
+    target_compile_options(forces PRIVATE
       "$<$<COMPILE_LANGUAGE:Fortran>:-nofixed;SHELL:-assume byterecl;SHELL:-assume recursion;-standard-realloc-lhs>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:DEBUG>>:-fp-model=source;SHELL:-warn all;SHELL:-check all;SHELL:-check noarg_temp_created;-debug;-traceback;-fp-stack-check;-O0>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:-qoverride-limits>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:-traceback>"
     )
     if(FORCES_ENABLE_HEAP_ARRAYS)
-      target_compile_options(${LIB_NAME} PRIVATE
+      target_compile_options(forces PRIVATE
         "$<$<COMPILE_LANGUAGE:Fortran>:-heap-arrays>"
       )
     endif()
     if(FORCES_ENABLE_NATIVE)
-      target_compile_options(${LIB_NAME} PRIVATE
+      target_compile_options(forces PRIVATE
         "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:-xHost>"
         "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:-xHost>"
       )
@@ -225,39 +223,39 @@ if(CMAKE_Fortran_COMPILER_ID STREQUAL "Intel")
 endif()
 # ifx (IntelLLVM)
 if(CMAKE_Fortran_COMPILER_ID STREQUAL "IntelLLVM")
-  target_compile_definitions(${LIB_NAME} PRIVATE "INTEL")
+  target_compile_definitions(forces PRIVATE "INTEL")
   if(CMAKE_Fortran_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
-    target_compile_options(${LIB_NAME} PRIVATE
+    target_compile_options(forces PRIVATE
       "$<$<COMPILE_LANGUAGE:Fortran>:/nofixed;/assume:byterecl;/assume:recursion;/standard-realloc-lhs>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:DEBUG>>:/fp:source;/warn:all;/check:all;/check:noarg_temp_created;/traceback;/Od>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:/Qoverride-limits>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:/traceback>"
     )
     if(FORCES_ENABLE_HEAP_ARRAYS)
-      target_compile_options(${LIB_NAME} PRIVATE
+      target_compile_options(forces PRIVATE
         "$<$<COMPILE_LANGUAGE:Fortran>:/heap-arrays>"
       )
     endif()
     if(FORCES_ENABLE_NATIVE)
-      target_compile_options(${LIB_NAME} PRIVATE
+      target_compile_options(forces PRIVATE
         "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:/QxHost>"
         "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:/QxHost>"
       )
     endif()
   else()
-    target_compile_options(${LIB_NAME} PRIVATE
+    target_compile_options(forces PRIVATE
       "$<$<COMPILE_LANGUAGE:Fortran>:-nofixed;SHELL:-assume byterecl;SHELL:-assume recursion;-standard-realloc-lhs>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:DEBUG>>:-fp-model=source;SHELL:-warn all;SHELL:-check all;SHELL:-check noarg_temp_created;SHELL:-check nouninit;-traceback;-O0>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:-qoverride-limits>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:-traceback>"
     )
     if(FORCES_ENABLE_HEAP_ARRAYS)
-      target_compile_options(${LIB_NAME} PRIVATE
+      target_compile_options(forces PRIVATE
         "$<$<COMPILE_LANGUAGE:Fortran>:-heap-arrays>"
       )
     endif()
     if(FORCES_ENABLE_NATIVE)
-      target_compile_options(${LIB_NAME} PRIVATE
+      target_compile_options(forces PRIVATE
         "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:-xHost>"
         "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:-xHost>"
       )
@@ -269,7 +267,7 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES "NAG")
   if(FORCES_ENABLE_NATIVE)
     message(STATUS "FORCES: host-native Release tuning has no effect for NAG")
   endif()
-  target_compile_definitions(${LIB_NAME} PRIVATE "NAG")
+  target_compile_definitions(forces PRIVATE "NAG")
   if(FORCES_WITH_OpenMP)
     # NAG's -gline traceback instrumentation destabilizes explicit OpenMP calls.
     set(NAG_DEBUG_FLAGS "-nan;-O0;-C;-C=alias;-C=dangling;-strict95;-ieee=full")
@@ -278,7 +276,7 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES "NAG")
     set(NAG_DEBUG_FLAGS "-gline;-nan;-O0;-C;-C=alias;-C=dangling;-strict95;-ieee=full")
     set(NAG_RELWITHDEBINFO_FLAGS "-gline;-ieee=full")
   endif()
-  target_compile_options(${LIB_NAME} PRIVATE
+  target_compile_options(forces PRIVATE
     "$<$<COMPILE_LANGUAGE:Fortran>:-fpp;-colour;-unsharedf95;-ideclient;-recursive>"
     # "-C=all" is not set, only "-C -C=alias -C=dangling" and "-ieee=full" instead of "-ieee=stop" because
     # this effectively omits the -C=intovf flag which checks for integer overflow
@@ -291,18 +289,18 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES "NAG")
 endif()
 # flang (LLVMFlang)
 if(CMAKE_Fortran_COMPILER_ID STREQUAL "LLVMFlang")
-  target_compile_options(${LIB_NAME} PRIVATE
+  target_compile_options(forces PRIVATE
     "$<$<COMPILE_LANGUAGE:Fortran>:-frealloc-lhs>"
     "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:DEBUG>>:-fimplicit-none;-pedantic;-Wall>"
   )
   if(FORCES_ENABLE_HEAP_ARRAYS)
-    target_compile_options(${LIB_NAME} PRIVATE
+    target_compile_options(forces PRIVATE
       "$<$<COMPILE_LANGUAGE:Fortran>:SHELL:-mmlir -fdynamic-heap-array>"
       "$<$<COMPILE_LANGUAGE:Fortran>:SHELL:-mmlir -fstack-array-size=0>"
     )
   endif()
   if(FORCES_ENABLE_NATIVE)
-    target_compile_options(${LIB_NAME} PRIVATE
+    target_compile_options(forces PRIVATE
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELEASE>>:-march=native>"
       "$<$<AND:$<COMPILE_LANGUAGE:Fortran>,$<CONFIG:RELWITHDEBINFO>>:-march=native>"
     )
