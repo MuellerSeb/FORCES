@@ -1,0 +1,107 @@
+program test_mo_dds
+
+  use mo_unittest, only: test_case, test_suite
+  use mo_kind, only: i4, i8, dp
+  use mo_dds,  only: dds, mdds
+  use mo_opt_functions,    only: griewank
+  use mo_optimizee, only: function_optimizee
+#ifdef MPI
+  use mpi_f08, only: MPI_COMM_SELF, MPI_Finalize, MPI_Init, MPI_Initialized
+#endif
+
+  implicit none
+
+  integer(i4), parameter :: np = 10
+
+  real(dp), parameter :: dv_ini(np) = real([ &
+    -.226265E+01, -.130187E+01, -.151219E+01, 0.133983E+00, 0.988159E+00, &
+    -.495074E+01, -.126574E+02, 0.572684E+00, 0.303864E+01, 0.343031E+01], dp)
+  integer(i8), parameter :: seed = 123456789_i8
+  integer(i8), parameter :: nIterMax = 100000_i8
+  logical, parameter :: to_max = .false.
+
+  type(test_suite) :: suite
+  call suite%run('dds', test_dds)
+  call suite%run('mdds', test_mdds)
+  call suite%finish()
+
+contains
+
+  !> \brief Check DDS convergence, history, and MPI agreement.
+  subroutine test_dds(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    real(dp), parameter :: r_val = 0.20_dp
+    type(function_optimizee) :: objective
+    real(dp) :: dv_range(np,2), dv_opt(np)
+    real(dp) :: costbest
+    real(dp), allocatable :: history(:)
+#ifdef MPI
+    logical :: initialized
+    real(dp) :: mpi_opt(np), mpi_costbest
+    real(dp), allocatable :: mpi_history(:)
+#endif
+
+    write(*,*) '--------------------------------------------------'
+    write(*,*) '  Dynamically Dimensioned Search (DDS) Algorithm  '
+    write(*,*) '         version 1.1 - by Bryan Tolson            '
+    write(*,*) '--------------------------------------------------'
+
+    dv_range(:,1) = -600.0_dp
+    dv_range(:,2) = 600.0_dp
+
+    objective%func_pointer => griewank
+    dv_opt = dds(objective, dv_ini, dv_range, r=r_val, seed=seed, maxiter=nIterMax, maxit=to_max, &
+        funcbest=costbest, history=history)
+
+    ! Griewank has a global minimum of zero and several nearby local minima.
+    call test%assert_less(costbest, 0.10_dp * griewank(dv_ini), 'DDS should close at least 90% of the objective gap')
+    call test%assert_true(all(dv_opt >= dv_range(:,1) .and. dv_opt <= dv_range(:,2)))
+    call test%assert_close(costbest, griewank(dv_opt), 1.e-12_dp, 'Cost at the returned optimum')
+    call test%assert_true(allocated(history), 'DDS history was allocated')
+    if (allocated(history)) then
+      call test%assert_equal(size(history, kind=i8), nIterMax)
+      if (size(history, kind=i8) >= nIterMax) call test%assert_equal(history(nIterMax), costbest)
+    end if
+
+#ifdef MPI
+    call MPI_Initialized(initialized)
+    if (.not. initialized) call MPI_Init()
+    mpi_opt = dds(objective, dv_ini, dv_range, r=r_val, seed=seed, maxiter=nIterMax, maxit=to_max, &
+        comm=MPI_COMM_SELF, funcbest=mpi_costbest, history=mpi_history)
+    if (.not. initialized) call MPI_Finalize()
+
+    call test%assert_equal(mpi_opt, dv_opt)
+    call test%assert_equal(mpi_costbest, costbest)
+    call test%assert_true(allocated(mpi_history), 'MPI DDS history was allocated')
+    if (allocated(mpi_history) .and. allocated(history)) call test%assert_equal(mpi_history, history)
+#endif
+
+  end subroutine test_dds
+
+  !> \brief Check modified DDS convergence and history.
+  subroutine test_mdds(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    type(function_optimizee) :: objective
+    real(dp) :: dv_range(np,2), dv_opt(np)
+    real(dp) :: costbest
+    real(dp), allocatable :: history(:)
+
+    dv_range(:,1) = -600.0_dp
+    dv_range(:,2) = 600.0_dp
+    objective%func_pointer => griewank
+    dv_opt = mdds(objective, dv_ini, dv_range, seed=seed, maxiter=nIterMax, maxit=to_max, &
+        funcbest=costbest, history=history)
+
+    call test%assert_less(costbest, 0.04_dp * griewank(dv_ini), 'MDDS should close at least 96% of the objective gap')
+    call test%assert_true(all(dv_opt >= dv_range(:,1) .and. dv_opt <= dv_range(:,2)))
+    call test%assert_close(costbest, griewank(dv_opt), 1.e-12_dp, 'Cost at the returned optimum')
+    call test%assert_true(allocated(history), 'MDDS history was allocated')
+    if (.not. allocated(history)) return
+    call test%assert_equal(size(history, kind=i8), nIterMax)
+    if (size(history, kind=i8) >= nIterMax) call test%assert_less_equal(history(nIterMax), costbest)
+
+  end subroutine test_mdds
+
+end program test_mo_dds

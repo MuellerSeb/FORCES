@@ -35,7 +35,7 @@ program netcdf_regridder
     description='Simple regridder.', &
     add_version_option=.true., version='1.0')
   call parser%add_option( &
-    'infile', 'i', has_value=.true., default="./src/pf_tests/files/dem.nc", help='Input netcdf file.')
+    'infile', 'i', has_value=.true., default="./tests/files/dem.nc", help='Input netcdf file.')
   call parser%add_option( &
     'outfile', 'o', has_value=.true., default="output.nc", help='Output netcdf file.')
   call parser%add_option( &

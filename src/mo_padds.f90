@@ -28,8 +28,6 @@
 !! - each call owns separate \ref mo_rng::rng_t streams for uniform and normal draws.
 !!   The search and objective callbacks can draw from their own streams independently.
 !!
-!! This module requires `FORCES_WITH_OPTIMIZATION=ON`.
-!!
 !! \b Literature
 !! 1. Asadzadeh, M., and B. A. Tolson (2013),
 !!    _Pareto archived dynamically dimensioned search with hypervolume-based selection for

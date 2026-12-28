@@ -4,6 +4,11 @@
 
 All notable changes to **FORCES** will be documented in this file.
 
+## Unreleased
+
+* Removed the `FORCES_WITH_OPTIMIZATION` build option. Optimization modules are
+  included in every build, including builds with `FORCES_WITH_NETCDF=OFF`.
+
 ## v0.12.1 - 2026-12
 - See the git [diff](https://git.ufz.de/chs/forces/-/compare/v0.12.0...v0.12.1) for details.
 

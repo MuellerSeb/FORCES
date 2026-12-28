@@ -7,7 +7,7 @@
 
 !> \brief   Points time-series NetCDF I/O example.
 !> \details This program reads SCC gauge coordinates and IDs from
-!!          `src/pf_tests/files/scc_gauges.nc` and writes static station IDs plus
+!!          `tests/files/scc_gauges.nc` and writes static station IDs plus
 !!          temporal synthetic discharge series to `scc_synthetic_discharge_timeseries.nc`.
 !> \authors Sebastian Mueller
 !> \date    Jun 2026
@@ -33,7 +33,7 @@ program points_timeseries_io_example
   integer(i4) :: t
 
   allocate(input_vars(0))
-  call inp%init("src/pf_tests/files/scc_gauges.nc", vars=input_vars, points=gauges, points_init_var="station")
+  call inp%init("tests/files/scc_gauges.nc", vars=input_vars, points=gauges, points_init_var="station")
   call inp%get_ids(station_ids)
   call inp%close()
 

@@ -50,8 +50,7 @@ include:
     rules: *full_matrix
     inputs: {toolchain: intel2023b, profile: native, mpi_toolchain: intel2023bMPI}
   - local: *compiler_template
-    # pFUnit documents a gFTL incompatibility with ifx 2026.1.
-    inputs: {toolchain: intel2026b, profile: debug-tests, mpi_toolchain: intel2026bMPI}
+    inputs: {toolchain: intel2026b, mpi_toolchain: intel2026bMPI}
   - local: *compiler_template
     inputs: {toolchain: nagfor72}
   - local: *compiler_template
@@ -137,10 +136,10 @@ conditional_coverage:
   <<: *coverage_template
   variables:
     BUILD_DIR: build_coverage_conditional
-    COVERAGE_FLAGS: '-DFORCES_WITH_OPTIMIZATION=OFF -DFORCES_WITH_NETCDF=OFF'
+    COVERAGE_FLAGS: '-DFORCES_WITH_NETCDF=OFF'
   artifacts:
     <<: *coverage_artifacts
-    expose_as: "Reduced feature coverage report"
+    expose_as: "NetCDF-off coverage report"
 
 ################
 ### DOC JOBS ###

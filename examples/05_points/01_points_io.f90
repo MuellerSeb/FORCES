@@ -7,7 +7,7 @@
 
 !> \brief   Points NetCDF I/O example.
 !> \details This program reads SCC gauge coordinates from
-!!          `src/pf_tests/files/scc_gauges.nc` and writes a temporal synthetic discharge
+!!          `tests/files/scc_gauges.nc` and writes a temporal synthetic discharge
 !!          time series on those gauges to `scc_synthetic_discharge.nc`.
 !> \authors Sebastian Mueller
 !> \date    Jun 2026
@@ -30,7 +30,7 @@ program points_io_example
   real(dp) :: phase
   integer(i8) :: i
 
-  call gauges%from_netcdf("src/pf_tests/files/scc_gauges.nc", var="station")
+  call gauges%from_netcdf("tests/files/scc_gauges.nc", var="station")
 
   allocate(vars(0))
   call add_var(vars, var(name="discharge", long_name="synthetic discharge", units="m3 s-1"))

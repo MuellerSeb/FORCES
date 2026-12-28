@@ -21,7 +21,7 @@ target; `FORCES_EXE` optionally builds a selected program as `main`.
 | `src/*.fypp`, `src/common.fypp` | Authoritative templates and shared kind/rank definitions for generated modules. |
 | `src/*_c.c`, `src/mo_os_backend.c` | C interoperability and platform backends. |
 | `include/logging.h` | Application logging macros used with `mo_logging`. |
-| `src/pf_tests/`, `src/pf_tests/files/` | pFUnit suites and input fixtures. |
+| `tests/`, `tests/files/` | Fortran test suites and input fixtures. |
 | `examples/` | Standalone programs combining the library's APIs. |
 | `doc/` | Doxygen pages, topics, directory descriptions, theme, and HTML/PDF build support. |
 
@@ -62,9 +62,9 @@ becomes invalid.
 
 New ordinary `mo_*.f90`/`mo_*.F90` modules are discovered by
 `src/CMakeLists.txt`; reconfigure CMake to pick them up. Register new C helpers
-with `target_sources`. A feature controlled by NetCDF or optimization options
-also needs source exclusions and corresponding test exclusions. Keep changes to
-those lists in the same patch as the new source.
+with `target_sources`. A feature that requires NetCDF also needs source
+exclusions and corresponding test registration. Keep those changes in the same
+patch as the new source.
 
 For C bindings, use interoperable kinds and `iso_c_binding`; define buffer
 capacity, null termination, and error/status handling explicitly. NetCDF APIs
@@ -224,17 +224,44 @@ requires different scientific behavior.
 
 ## Add regression coverage
 
-Place focused pFUnit suites in `src/pf_tests/`, using a name such as
-`test_mo_feature.pf`. CMake derives the CTest name from the filename and discovers
-suites through `FORCES_TEST_GLOB`; reconfigure when adding a suite. Extend the
-existing optional-feature exclusions when appropriate.
+Name standalone Fortran suites `test_mo_feature.f90`. Place suites that run in
+both NetCDF configurations in `tests/test_core/`. Use `tests/test_netcdf/` for
+suites that require NetCDF and `tests/test_no_netcdf/` for suites that exercise
+behavior specific to builds with NetCDF disabled. CMake discovers suites in each
+enabled directory and uses the basename as the CTest name. Reconfigure after
+adding a suite.
+
+Place error driver programs in `tests/errors/` and use the `error_mo_` prefix.
+List fatal cases and their expected diagnostics in the driver's `_cases.cmake`
+file, using one `case|diagnostic` entry per case.
+Place logging, CLI, and test framework checks in `tests/checks/` and use
+the `check_mo_` prefix. Use the same prefixes for their CTest entries and
+append a case name for cases registered individually. Keep input fixtures in
+`tests/files/`.
+
+Put test cases in the program's `contains` section and pass each case to
+`suite%run`. Keep mutable fixtures and scratch variables local to their cases.
+Use `parameter` constants for shared inputs. Flang 20 can emit stack trampolines
+for internal callbacks that capture mutable program variables.
+
+Use `suite%set_fixture(setup=prepare, teardown=cleanup)` when several cases
+share setup and teardown. Each hook receives the active `test_case`. A failed
+setup skips the case body, and teardown still runs before failures are counted.
+Calling `suite%set_fixture()` clears both hooks. Keep suite-wide initialization
+and cleanup in the test program, with cleanup before `suite%finish()`.
+
+Use `assert_greater`, `assert_greater_equal`, `assert_less`, and
+`assert_less_equal` to compare each numeric value against a scalar bound or the
+corresponding element of a matching-shape bound. Both operands must have the
+same kind. The diagnostic reports the operator, bound, and actual value at the
+first mismatch in Fortran array order. NaN operands fail the check.
 
 Check meaningful behavior: supported kinds and ranks, boundary conditions,
 optional arguments, masks and ordering, nodata, repeated initialization, and
 ownership lifetimes affected by the change. Numerical refactors need comparison
 with pre-change output or an independent reference and justified tolerances.
 For a fatal error path, check termination and the expected diagnostic in an
-isolated process. Keep pFUnit assertions on a single physical line.
+isolated process.
 
 Compilation and test execution require an explicit user request in an agent
 session. Use the installation and execution commands below when authorized.
@@ -244,7 +271,7 @@ Choose validation to match the change:
 | Change | Checks when authorized |
 | --- | --- |
 | Prose or guidance | Review the diff, links, paths, and commands. |
-| Public numerical behavior | Debug build and affected pFUnit suites, with independent numerical checks. |
+| Public numerical behavior | Debug build and affected suites, with independent numerical checks. |
 | Template, kind, or rank changes | Regenerate fallbacks, inspect diffs, and exercise affected generic variants. |
 | Optional-feature or C backend changes | Build the affected enabled/disabled configuration and check relevant platform paths. |
 | OpenMP behavior | Exercise affected suites with one and multiple threads, compare results, and check serial fallback. |
@@ -266,53 +293,31 @@ data dependencies, use disjoint writes, and keep serial builds working. Keep the
 full compiler, Release, and coverage matrix in CI rather than repeating it for
 every local change.
 
-## Testing with pFUnit
+## Running tests
 
-FORCES uses [pFUnit](https://github.com/Goddard-Fortran-Ecosystem/pFUnit) for its unit tests. When `FORCES_BUILD_TESTING=ON`, CMake will look for `PFUNIT`. If pFUnit is not available, ordinary test configuration still succeeds, but no FORCES tests are added. Coverage builds require pFUnit and fail configuration if it is missing.
-
-Install pFUnit with compilers matching the FORCES build. For a source
-installation in the chosen Conda environment:
-
-```bash
-conda install -y m4
-git clone https://github.com/Goddard-Fortran-Ecosystem/pFUnit.git
-cmake -DCMAKE_BUILD_TYPE=Release -B pFUnit/build -S pFUnit
-cmake --build pFUnit/build --parallel
-cmake --install pFUnit/build --prefix "$CONDA_PREFIX"
-rm -rf pFUnit
-```
-
-Then you can compile and run the tests in the same environment:
+Enable the standalone Fortran suites with `FORCES_BUILD_TESTING=ON`.
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Debug -DFORCES_BUILD_TESTING=ON
 cmake --build build --parallel
-cmake --build build --target test
-```
-
-Run all configured tests with:
-
-```bash
 ctest --test-dir build --output-on-failure
 ```
 
-Run a single pFUnit suite with `ctest -R`, for example:
+Build and run a single suite using its target name and `ctest -R`.
 
 ```bash
-ctest --test-dir build --output-on-failure -R '^test_mo_message$'
+cmake --build build --parallel --target test_mo_append
+ctest --test-dir build --output-on-failure -R '^test_mo_append$'
 ```
 
-If you only want to configure a subset of the pFUnit files, use `FORCES_TEST_GLOB`:
-
-```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Debug -DFORCES_BUILD_TESTING=ON -DFORCES_TEST_GLOB='test_mo_message.pf'
-```
-
-This is useful when iterating on one module or when you want to avoid configuring optional suites such as NetCDF- or optimization-related tests.
+The NetCDF build option determines which feature-specific suites and cases are
+available. Check and error drivers have their own build targets. Select their
+CTest entries with `-R '^check_mo_'` or `-R '^error_mo_'`, and select unit suites
+with `-R '^test_mo_'`. Use `ctest --test-dir build -N` to list registered names.
 
 ## Coverage reports
 
-Coverage uses a serial GNU Debug build with pFUnit installed. Install LCOV 2.0 or
+Coverage uses a serial GNU Debug build. Install LCOV 2.0 or
 newer (`lcov` and `genhtml`) and Python's `lcov_cobertura` before collecting reports.
 Use the `gcov` executable matching the compiler's GCC version; set CMake's
 `GCOV_PATH` if the default differs.
@@ -341,23 +346,23 @@ under `coverage/`; open `coverage/index.html` for the HTML report.
 GitLab's `coverage` job uses `chs-fortran-conda/0.6.0` and exposes the HTML report as
 a CI artifact. It supplies the pipeline's coverage percentage and uses Cobertura
 XML for merge-request diff annotations.
-The `conditional_coverage` job repeats coverage with NetCDF and optimization
-disabled, using a separate build directory and artifact archive. Coverage stays
+The `conditional_coverage` job repeats coverage with NetCDF disabled, using a
+separate build directory and artifact archive. Coverage stays
 in the CI artifacts. Artifact expiry uses the GitLab instance default and the
 project's latest-successful-artifact policy.
 
-To check the reduced-feature configuration locally:
+To check the NetCDF-off configuration locally, use the following commands.
 
 ```bash
 cmake -S . -B build_coverage_conditional -DCMAKE_BUILD_TYPE=Debug \
   -DFORCES_BUILD_TESTING=ON -DFORCES_WITH_COVERAGE=ON \
-  -DFORCES_WITH_OpenMP=OFF -DFORCES_WITH_NETCDF=OFF -DFORCES_WITH_OPTIMIZATION=OFF
+  -DFORCES_WITH_OpenMP=OFF -DFORCES_WITH_NETCDF=OFF
 cmake --build build_coverage_conditional --parallel 4
 cmake --build build_coverage_conditional --target coverage
 ```
 
-The GitHub Coverage workflow uses GNU Fortran 13 and builds serial pFUnit 4.12.0.
-It retains coverage artifacts for 14 days and uploads LCOV through the Coveralls
+The GitHub Coverage workflow uses GNU Fortran 13 and retains coverage artifacts
+for 14 days. It uploads LCOV through the Coveralls
 GitHub Action using the built-in GitHub token. Enable the FORCES GitHub mirror in
 Coveralls to receive reports; no additional repository token secret is needed.
 

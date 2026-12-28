@@ -1,0 +1,80 @@
+program test_mo_nelmin
+
+  use mo_unittest, only: test_case, test_suite
+  use mo_kind,   only: i4, dp
+  use mo_nelmin, only: nelmin, nelminxy
+
+  implicit none
+
+  type(test_suite) :: suite
+  call suite%run('nelmin', test_nelmin)
+  call suite%finish()
+
+contains
+
+  real(dp) function rosenbrock(x)
+    real(dp), dimension(:), intent(in) :: x
+    rosenbrock = 100._dp * (x(2) - x(1) ** 2 ) ** 2 + (1._dp - x(1)) ** 2
+  end function rosenbrock
+
+  real(dp) function rosenbrockxy(p, x, y)
+    real(dp), dimension(:), intent(in) :: p, x, y
+    rosenbrockxy = rosenbrock(p)
+  end function rosenbrockxy
+
+  !> \brief Minimize the Rosenbrock function with several configurations.
+  subroutine test_nelmin(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+    integer(i4), parameter :: n = 2_i4
+    real(dp), parameter :: tt = 1.0E-2_dp
+    integer(i4) :: icount, ifault, kcount, konvge, numres
+    real(dp) :: reqmin, start(n), step(n), xmin(n), ynewlo, xx(1), yy(1)
+    real(dp), allocatable :: history(:)
+
+    start(1:n) = (/ -1.2_dp, 1.0_dp /)
+    reqmin = 1.0E-08_dp
+    step(1:n) = (/ 1.0_dp, 1.0_dp /)
+    konvge = 10
+    kcount = 500
+    xmin = nelmin( rosenbrock, start, funcmin=ynewlo, varmin=reqmin, step=step, &
+      konvge=konvge, maxeval=kcount, neval=icount, numrestart=numres, ierror=ifault, history=history)
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 1')
+
+    start(1:n) = (/ -1.2_dp, 1.0_dp /)
+    reqmin = 1.0E-08_dp
+    step(1:n) = (/ 1.0_dp, 1.0_dp /)
+    konvge = 10
+    kcount = 500
+    xmin = nelmin(rosenbrock, start, varmin=reqmin, step=step, konvge=konvge, maxeval=kcount)
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 2')
+
+    start(1:n) = (/ -1.2_dp, 1.0_dp /)
+    reqmin = 1.0E-08_dp
+    konvge = 10
+    kcount = 500
+    xmin = nelmin(rosenbrock, start, varmin=reqmin, konvge=konvge, maxeval=kcount)
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 3')
+
+    start(1:n) = (/ -1.2_dp, 1.0_dp /)
+    konvge = 10
+    kcount = 500
+    xmin = nelmin(rosenbrock, start, konvge=konvge, maxeval=kcount)
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 4')
+
+    start(1:n) = (/ -1.2_dp, 1.0_dp /)
+    xmin = nelmin(rosenbrock, start)
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 5')
+
+    start(1:n) = (/ -12.0_dp, 10.0_dp /)
+    xmin = nelmin(rosenbrock, start)
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 6')
+
+    start(1:n) = (/ -12.0_dp, 10.0_dp /)
+    xx(1) = 1.0_dp
+    yy(1) = 100.0_dp
+    xmin = nelminxy(rosenbrockxy, start, xx, yy, neval=icount, history=history)
+    call test%assert_close(xmin, [1._dp, 1._dp], tt, 'rosenbrock minimum 7')
+
+  end subroutine test_nelmin
+
+end program test_mo_nelmin

@@ -75,8 +75,8 @@ The [README](README.md) provides the quick start.
 - `src/CMakeLists.txt` discovers `mo_*.f90` and `mo_*.F90` with a glob. Register new
   templates in its Fypp list and generated-source exclusion lists, and C helpers
   with `target_sources`. Reconfigure after adding source files or test suites.
-- Preserve NetCDF, optimization, MPI, and OpenMP build options. Update source and
-  pFUnit exclusions when adding functionality behind an optional feature.
+- Preserve NetCDF, MPI, and OpenMP build options. Update source and
+  test exclusions when adding functionality behind an optional feature.
 - Keep consumer builds portable and link through the `forces` CMake target.
   Preserve opt-in native tuning and the separate public OpenMP propagation option.
 - Treat `cmake/`, `hpc-module-loads/`, and `doc/doxygen-awesome-css/` as external
@@ -140,20 +140,19 @@ The [README](README.md) provides the quick start.
 
 ## Validation
 
-- Add focused pFUnit regressions under `src/pf_tests/` for new public behavior.
-  Suite names follow the `.pf` filename; `FORCES_TEST_GLOB` selects configured
-  suites, while `ctest -R` selects tests to execute.
-- Keep every pFUnit `@assert...` on one physical source line. Test boundary cases,
-  supported kinds/ranks, masks and ordering, optional arguments, and error paths
-  relevant to the change. Numerical refactors need an independent reference or
-  pre-change comparison; successful execution alone is insufficient.
+- Add focused `mo_unittest` regressions under `tests/` for new public behavior.
+  Use the `test_` filename prefix for standalone suites. Use
+  `cmake --build <dir> --target <suite>` to build a single suite and
+  `ctest -R` to select tests to execute.
+- Test boundary cases, supported kinds/ranks, masks and ordering, optional
+  arguments, and error paths relevant to the change. Numerical refactors need
+  an independent reference or pre-change comparison; successful execution alone
+  is insufficient.
 - Choose focused checks from the developer guide when compilation/testing is
   authorized. Keep full compiler/Release/coverage matrices in CI; do not run model
   examples solely for prose edits.
-- Ordinary test configuration may succeed without pFUnit while adding no FORCES
-  tests. Report this explicitly and point to "Testing with pFUnit" in the
-  [developer guide](doc/development-guide.md). Coverage configuration requires
-  GNU Fortran and pFUnit and fails if pFUnit is unavailable; preserve that distinction.
+- Coverage builds require GNU Fortran and the tools listed under "Coverage reports"
+  in the [developer guide](doc/development-guide.md).
 - Exclude generated HTML/PDF, build products, logs, and runtime NetCDF outputs
   from commits. Keep test fixtures immutable unless updating them is part of the
   requested change.

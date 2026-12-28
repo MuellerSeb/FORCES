@@ -30,19 +30,9 @@ jobs:
           sudo apt-get install -y gcc-13 gfortran-13 libnetcdf-dev lcov make ninja-build
           python -m pip install lcov_cobertura==2.1.1
 
-      - name: Build serial pFUnit
-        run: |
-          git clone --branch v4.12.0 --depth 1 --recurse-submodules --shallow-submodules \
-            https://github.com/Goddard-Fortran-Ecosystem/pFUnit.git "$RUNNER_TEMP/pfunit-src"
-          cmake -S "$RUNNER_TEMP/pfunit-src" -B "$RUNNER_TEMP/pfunit-build" \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/pfunit" \
-            -DSKIP_MPI=YES -DSKIP_OPENMP=YES -DSKIP_FHAMCREST=YES -DENABLE_TESTS=OFF
-          cmake --build "$RUNNER_TEMP/pfunit-build" --parallel 4
-          cmake --install "$RUNNER_TEMP/pfunit-build"
-
       - name: Configure coverage build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/pfunit" \
+          cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Debug -DFORCES_BUILD_TESTING=ON \
             -DBUILD_TESTING=ON -DFORCES_WITH_COVERAGE=ON -DFORCES_WITH_OpenMP=OFF \
             -DGCOV_PATH=/usr/bin/gcov-13

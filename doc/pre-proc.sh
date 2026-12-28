@@ -11,7 +11,7 @@ if ! command -v "$compiler" >/dev/null; then
   compiler=gfortran
 fi
 
-defines=(-DFORCES_WITH_NETCDF -DFORCES_WITH_OPTIMIZATION
+defines=(-DFORCES_WITH_NETCDF
   "-DFORCESVERSION='$(cat version.txt)'" "-DFORCESDATE='$(cat version_date.txt)'")
 work_dir="$(mktemp -d)"
 trap 'rm -rf -- "$work_dir"' EXIT

@@ -27,7 +27,7 @@ program grid_fill_border
     description='Write DEM border cells and nearest-filled DEM to NetCDF.', &
     add_version_option=.true., version='1.0')
   call parser%add_option( &
-    'infile', 'i', has_value=.true., default='src/pf_tests/files/dem.asc', help='Input DEM ASCII grid file.')
+    'infile', 'i', has_value=.true., default='tests/files/dem.asc', help='Input DEM ASCII grid file.')
   call parser%add_option( &
     'outfile', 'o', has_value=.true., default='dem_border_filled.nc', help='Output NetCDF file.')
   call parser%parse()

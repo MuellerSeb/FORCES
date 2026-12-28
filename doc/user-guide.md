@@ -46,13 +46,12 @@ The integration examples below show how to link your own application.
 
 FORCES uses standard CMake inputs such as `CMAKE_BUILD_TYPE` and a small set of project-specific cache options:
 
-* `FORCES_BUILD_TESTING`: build the FORCES pfUnit tests. Defaults to `OFF`.
+* `FORCES_BUILD_TESTING`: build the FORCES test suites. Defaults to `OFF`.
 * `FORCES_WITH_COVERAGE`: enable GNU coverage instrumentation for FORCES test builds.
 * `FORCES_WITH_OpenMP`: enable OpenMP support.
 * `FORCES_OpenMP_LINK_PUBLIC`: propagate OpenMP usage requirements to targets linking against FORCES. Requires `FORCES_WITH_OpenMP=ON` and defaults to `OFF`.
 * `FORCES_WITH_MPI`: enable MPI support.
 * `FORCES_WITH_NETCDF`: enable NetCDF support.
-* `FORCES_WITH_OPTIMIZATION`: include optimization routines.
 * `FORCES_ENABLE_NATIVE`: enable host-native tuning for `Release` and `RelWithDebInfo` builds.
 * `FORCES_ENABLE_HEAP_ARRAYS`: place compiler-generated Fortran arrays on the heap with Intel Fortran or LLVM Flang. Defaults to `OFF`.
 * `FORCES_EXE`: build a local executable linked against `forces`.
@@ -70,9 +69,9 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release -DFORCES_WITH_OpenMP=ON -DFORCES_OpenM
 cmake -B build -DCMAKE_BUILD_TYPE=Debug -DFORCES_EXE=test.f90
 ```
 
-For pFUnit test builds and GNU coverage reports, see the
-[developer guide](development-guide.md). Coverage requires GNU Fortran, pFUnit
-and LCOV 2.0 or newer.
+For test builds and GNU coverage reports, see the
+[developer guide](development-guide.md). Coverage requires GNU Fortran and
+LCOV 2.0 or newer.
 
 ## Integrate FORCES into an application
 

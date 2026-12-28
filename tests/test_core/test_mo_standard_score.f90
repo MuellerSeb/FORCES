@@ -1,0 +1,76 @@
+program test_mo_standard_score
+  
+  use mo_unittest, only: test_case, test_suite
+  use mo_kind,           only: i4, sp, dp
+  use mo_standard_score, only: standard_score, classified_standard_score
+  use mo_message, only: error_message
+
+  implicit none
+  
+  real(dp), parameter :: vec1(9) = [12.0_dp, 4.0_dp, 15.0_dp, 17.0_dp, 10.0_dp, 2.0_dp, 1.0_dp, 11.0_dp, 20.0_dp]
+  integer(i4), parameter :: classes(9) = [3_i4, 2_i4, 3_i4, 2_i4, 2_i4, 3_i4, 1_i4, 1_i4, 3_i4]
+
+  type(test_suite) :: suite
+  call suite%run('single precision', test_sp_wo_mask)
+  call suite%run('double precision with mask', test_dp_w_mask)
+  call suite%finish()
+
+contains
+
+  ! sp without mask
+  !> \brief Check single-precision scores.
+  subroutine test_sp_wo_mask(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    real(sp),  dimension(9)     :: control         ! array with control values
+    real(sp)                    :: t = 1.e-5_sp
+    logical :: masking(9)
+
+    ! standard _score
+    control(:) = (/0.26518_sp, -0.92813_sp, 0.71267_sp, 1.01100_sp, -0.03315_sp,& 
+                    -1.22645_sp, -1.37562_sp, 0.11602_sp, 1.45849_sp/)
+    masking = .true.
+
+    call test%assert_close(standard_score(real(vec1(:),sp)              ), control, t, 'Standard score')
+    call test%assert_close(standard_score(real(vec1(:),sp), mask=masking), control, t, 'Standard score with full mask')
+
+    ! classified_standard_score
+    control(:) = (/-0.03295_sp, -0.97340_sp, 0.36240_sp, 1.02463_sp, -0.05123_sp,& 
+                    -1.35075_sp, -0.70711_sp, 0.70711_sp, 1.02130_sp/)
+
+    call test%assert_close(classified_standard_score(real(vec1(:),sp), classes), control, t, 'Classified score')
+    call test%assert_close(classified_standard_score(real(vec1(:),sp), classes, mask=masking), control, &
+      t, 'Classified score with full mask')
+  
+  end subroutine test_sp_wo_mask
+
+  ! dp with mask
+  !> \brief Check double-precision scores with and without a mask.
+  subroutine test_dp_w_mask(test)
+    type(test_case), intent(inout) :: test !< Assertion result for this case.
+
+    real(dp),  dimension(9)     :: control, control2  ! array with control values
+    real(dp)                    :: t = 1.e-5_dp
+    logical :: masking(9)
+
+    masking(:) = (/.TRUE., .TRUE., .FALSE., .FALSE., .TRUE., .TRUE., .TRUE., .TRUE., .FALSE./)
+
+    ! standard_score
+    control2(:) = (/0.26518_dp, -0.92813_dp, 0.71267_dp, 1.01100_dp, -0.03315_dp,& 
+                    -1.22645_dp, -1.37562_dp, 0.11602_dp, 1.45849_dp/)
+    control(:) = (/1.09170_dp, -0.54585_dp, 1.70578_dp, 2.11517_dp, 0.68231_dp,& 
+                    -0.95524_dp, -1.15993_dp, 0.88701_dp, 2.72925_dp/)
+    call test%assert_close(standard_score(     vec1(:)), control2, t, 'Standard score')
+    call test%assert_close(standard_score(     vec1(:),  mask=masking), control, t, 'Standard score with mask')
+
+    ! classified_standard_score
+    control2(:) = (/-0.03295_dp, -0.97340_dp, 0.36240_dp, 1.02463_dp, -0.05123_dp,&
+                    -1.35075_dp, -0.70711_dp, 0.70711_dp, 1.02130_dp/)
+    control(:) = (/0.70711_dp, -0.70711_dp, 0._dp, 0._dp, 0.70711_dp, -0.70711_dp,& 
+                   -0.70711_dp, 0.70711_dp, 0._dp/)
+    call test%assert_close(classified_standard_score(vec1, classes), control2, t, 'Classified score')
+    call test%assert_close(classified_standard_score(vec1, classes, mask=masking), control, t, 'Classified score with mask')
+
+  end subroutine test_dp_w_mask
+  
+end program test_mo_standard_score
