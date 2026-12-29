@@ -1,0 +1,10 @@
+name = "forces-consumer"
+
+[dependencies]
+forces = { path = "../.." }
+
+[features]
+gnu.gfortran.flags = "-ffree-line-length-none -frecursive"
+
+[profiles]
+default = ["gnu"]

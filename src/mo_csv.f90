@@ -383,14 +383,15 @@ contains
     character, intent(in) :: byte !< Next decoded byte.
     type(csv_failure), intent(inout) :: failure !< Aggregate status and diagnostic.
     character(:), allocatable :: larger
-    integer(i4) :: capacity
+    integer(i4) :: capacity, new_capacity
     integer :: ios
 
     capacity = 0_i4
     if (allocated(field)) capacity = len(field, kind=i4)
     if (length == capacity) then
       if (.not. csv_can_append(capacity, failure)) return
-      allocate(character(csv_grow(capacity, 128_i4)) :: larger, stat=ios)
+      new_capacity = csv_grow(capacity, 128_i4)
+      allocate(character(new_capacity) :: larger, stat=ios)
       if (ios /= 0) then
         call csv_set_failure(failure, CSV_ERR_ALLOC, 'could not grow the field buffer')
         return

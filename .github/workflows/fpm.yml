@@ -1,0 +1,34 @@
+name: fpm
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consumer:
+    name: fpm consumer
+    runs-on: ubuntu-24.04
+    env:
+      FPM_CC: gcc-13
+      FPM_FC: gfortran-13
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-13 gfortran-13 libnetcdf-dev
+
+      - uses: fortran-lang/setup-fpm@v12
+        with:
+          fpm-version: 'v0.14.0'
+
+      - name: Build and run the fpm consumer
+        working-directory: .github/fpm-consumer
+        run: fpm run

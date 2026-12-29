@@ -1,0 +1,76 @@
+# Requires fpm 0.13 or newer for compiler-specific features and CPP dependency scanning.
+name = "forces"
+# fpm requires a numeric package version. Use the base version from version.txt.
+version = "0.12.2"
+license = "LGPL-3.0-or-later"
+description = "FORtran library for Computational Environmental Systems"
+
+[library]
+# The checked-in Fortran sources include the standard Fypp output.
+source-dir = "src"
+include-dir = "include"
+
+[build]
+link = ["netcdf"]
+
+[preprocess.cpp]
+# Keep the version and date literals in sync with version.txt and version_date.txt.
+macros = [
+  "FORCES_WITH_NETCDF",
+  'FORCESVERSION=\"0.12.2-dev0\"',
+  'FORCESDATE=\"December\ 2026\"',
+]
+
+[features.default]
+gfortran.flags = "-ffree-line-length-none -frecursive"
+ifort.linux.flags = "-assume byterecl -assume recursion -standard-realloc-lhs"
+ifort.macos.flags = "-assume byterecl -assume recursion -standard-realloc-lhs"
+ifort.windows.flags = "/assume:byterecl /assume:recursion /standard-realloc-lhs"
+ifx.linux.flags = "-assume byterecl -assume recursion -standard-realloc-lhs"
+ifx.windows.flags = "/assume:byterecl /assume:recursion /standard-realloc-lhs"
+nagfor.flags = "-recursive -ieee=full -unsharedf95"
+flang.flags = "-frealloc-lhs"
+windows.preprocess.cpp.macros = ["FORCES_OS_WINDOWS"]
+
+[features.debug]
+gfortran.flags = "-g -Og -Wall -Wextra -Wsurprising -fbacktrace -fcheck=all,no-array-temps -ffpe-trap=zero,overflow,underflow -finit-real=snan -pedantic-errors"
+ifort.linux.flags = "-g -O0 -fp-model=source -warn all -check all -check noarg_temp_created -debug -traceback -fp-stack-check"
+ifort.macos.flags = "-g -O0 -fp-model=source -warn all -check all -check noarg_temp_created -debug -traceback -fp-stack-check"
+ifort.windows.flags = "/debug:full /Od /fp:source /warn:all /check:all /check:noarg_temp_created /traceback /fp-stack-check"
+ifx.linux.flags = "-g -O0 -fp-model=source -warn all -check all -check noarg_temp_created -check nouninit -traceback"
+ifx.windows.flags = "/debug:full /Od /fp:source /warn:all /check:all /check:noarg_temp_created /traceback"
+nagfor.flags = "-g -nan -O0 -C -C=alias -C=dangling -strict95"
+flang.flags = "-g -O0 -Wall -pedantic"
+preprocess.cpp.macros = ["ENABLE_LOG_TRACE"]
+
+[features.release]
+gfortran.flags = "-O3"
+ifort.linux.flags = "-O3 -qoverride-limits"
+ifort.macos.flags = "-O3 -qoverride-limits"
+ifort.windows.flags = "/O2 /Qoverride-limits"
+ifx.linux.flags = "-O3 -qoverride-limits"
+ifx.windows.flags = "/O2 /Qoverride-limits"
+nagfor.flags = "-O4"
+flang.flags = "-O3"
+preprocess.cpp.macros = ["DISABLE_LOG_DEBUG"]
+
+# NAG's -gline traceback instrumentation can destabilize OpenMP calls.
+[features.nag-traceback]
+nagfor.flags = "-gline"
+
+[features.mpi]
+dependencies.mpi = "*"
+preprocess.cpp.macros = ["MPI"]
+# fpm requires these settings with Open MPI and MPICH.
+fortran.implicit-typing = true
+fortran.implicit-external = true
+
+[features.openmp]
+dependencies.openmp = "*"
+
+[profiles]
+default = ["default"]
+debug = ["debug", "nag-traceback"]
+release = ["release"]
+debug-openmp = ["default", "debug", "openmp"]
+release-openmp = ["default", "release", "openmp"]
